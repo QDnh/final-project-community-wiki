@@ -3,7 +3,6 @@ We need to build a new Django application named Community Wiki. This application
 Technology requirments:
 - Python
 - Django
-- Django REST Framework (DRF)
 - SQLite
 - uv
 - Ruff

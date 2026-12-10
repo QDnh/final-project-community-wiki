@@ -28,3 +28,113 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Account deletion changed to soft delete (PRD amendment)
+
+### Prompts
+1. "I realized I may have missed something. Account deletion is meant to be soft-delete too."
+2. "Well, Readers never post either. If a demotion is required, that means the admin will need to restore their tier if undoing deletions or rogue Archivist damage."
+3. "Revised Option 3, and superuser-only restores."
+4. "I agree. Option 1, keep both reserved."
+5. "Option 2, and yes, keep their entries editable."
+6. "Update PROMPTS.md."
+
+### Summary
+- **Outcome:** account deletion is now a soft delete, and `prd/community-wiki.md` was updated to match:
+  - Archivists can soft-delete any non-Archivist account directly. It sets `deleted_at`/`deleted_by` and `is_active=False`, and the tier is unchanged so restoring takes one step.
+  - Only the superuser restores or permanently deletes accounts, in `/admin/`. A permanent delete is still blocked while the user owns entries.
+  - `TierChange` was broadened into an account audit log that records tier changes, deletions and restores.
+  - A deleted account's email and username stay reserved, and the sign-up error doesn't reveal that the account was deleted.
+  - Deleted members show as "(former member)" in attribution and still match username search. Their entries stay editable.
+
+  The old account-deletion user stories (23–27) were replaced by 14 new ones, and the whole list was renumbered (117 stories). The implementation, testing and further-notes sections were updated to match.
+- **Deviations:** I first recommended Option 2: Travelers only, with a demotion required before deleting a higher-tier account. The user pointed out two problems:
+  - Readers never post either, so the Traveler-only line was arbitrary.
+  - A required demotion doubles the cleanup, because a restore would also need a re-promotion.
+
+  I agreed, and the recommendation changed to a revised Option 3: leave the tier alone, and fix the audit gap by broadening the log. The user accepted my recommendations for superuser-only restores, reserved email and username, the "(former member)" display, and keeping entries editable.
+- **Sideways:**
+  - The design from earlier in this session had made account deletion permanent (with a Traveler-and-never-posted rule) when the user meant it to be soft. The user caught this after the PRD was written, so the PRD needed an amendment rather than being right the first time.
+  - My first recommendation (required demotion) had a cleanup flaw that the user spotted, not me.
+  - The PRD was edited in place, and the stories were renumbered by a script. This was checked by counting the stories, not by re-reading the whole document.
+
+## 2026-12-10 — Design interview, entry-page prototype, and PRD for Community Wiki
+
+### Prompts
+1. `/grill-me @project-idea.md`
+2. "Yes, it is for a single community that shares a single fictional universe. Option 1."
+3. "I don't actually have the full list. I want it to be relatively easy to add a new entry type. Would Option 2 fit that best?"
+4. "Yes, Option 3. Also, I'll note this now. We want to use HTMX to minimize reloading pages, and we want to use class-based views (just my preference)."
+5. "Yes, Option 1. I'll add another detail now. The search page/feature should be able to search entries by usernames; either as author or poster. So someone can search through the entries posted or authored by a specific user. I don't think we'll need a profile or userpage. We could, but it seems extra."
+6. "Since we are already creating a custom user model, Option 1 probably won't be much more work, right? I agree about security and changing usernames, too."
+7. "Option 1, and yes to password reset via console email."
+8. "Yes, A1 and B1. We should get the names for the Posters, Authors, and Creators down. I need to figure out the logic. For example, what if a character is owned by UserA, but UserB posts the actual entry for the character that belongs to or was created by UserA. UserB would be the poster. Would UserB be on the author list? That depends if the author list is for the character or the entry. Do we need a dedicated owner/creator section on each entry? Questions like this."
+9. "So, I think for clarity, the poster should probably be in the author section too. This ensure viewers can see which user posted the entry, and see that the poster was part of the group that authored the entry. Creator could be added to authors too, because that allows the author of the character to adjust or retcon things if necessary. Although, because this is meant for a close-knit community, we could leave it for the poster to add manually. Would do you think? I'll answer after this."
+10. "Glossary works, Option 3, and yes, search creators too. I think keeping poster off the author list might work better for searching too. It may allow us to filter entries by whether a user was the poster or just a member of the authors."
+11. "Yeah, Option 1. That is literally the point of the author list. ... No need mor a let all creator-tier users edit option. Also, we could theme the name. Unauthorized could be something like traveler or nomad. Authorized to view could be watcher or spectator. Authorized to create could be scribers. Moderators could be librarians or "keepers of knowledge"? Let's talk names next."
+12. "I like Set A, but Archivist might fit better with Scribe than Keeper. Archivist implies a higher tier scribe, right? That is literally what the moderators are. ... Especially if we name it like [Name of community/universe] Archive / Great Library."
+13. "A1 and B1, and keep rejected accounts as Traveler. I agree, Archivists can delete the account if necessary, because that user never made a post or has anything that prevents deletion. Also, probably best to switch internal code from CREATOR to POSTER, for consistency."
+14. "Actually, Option 2 works great. It is easy to read in the code too."
+15. "Option 2 sounds best. I was wondering about that myself. ... A rogue would have to promote all other Users instead, since they can't remove priviledges. This makes it easier to clean up. Do we need rollback code?"
+16. "I agree about limiting account deletion. One more thing. Entries can be deleted or edited by the rogue Archivist. That is the big issue. I propose a simple version. ... How we fix it: "deleted" items are hidden and only visible in admin for confirmation. What do you think?"
+17. "This is an issue... If we limit Archivists to be unable to edit entries other than their own, it seems like it would solve the issue. However, if Archivists can alter the author list (needed if the original poster account goes dormant), they can put themselves or others on and still vandalize..."
+18. "Option 3, yes to the sub-question, and yes to audit log. If we store each text block of an entry seperately, we may be able to cut down on storage. Not sure if we will use HTMX for those. I guess that also depends on how we structure entry pages. We can return to it later."
+19. "Option 1 with a simple formatting toolbar. I was actually really worried about this, and that solution works well. Perhaps two fields? A large one for large paragraphs and a smaller one that goes beneath the image like a pillar. We'll get entry details done, then I'll have you prototype it with the skill."
+20. "Option 2 with the suggested labels add-on. We might consider putting Owner/Creator in the infobox too. Unless we scrape that and let posters just put it in the infobox. I'll probably need to see it to make sure."
+21. "A1, B1 with per-type icons, and C. Not sure about 2 MB, but it is probably fine. For simplicity, we may not need images during searches. If it is easy, I guess we can keep them."
+22. "Option 3 with the soft duplicate-name warning. This universe may have alternate versions of the same character, possibly created by the same creator or a different creator. ..."
+23. "This is modeled after a real community who uses discord. Discord uses that plain markdown format, so I don't know if that is any issue. No backlinks for now. We might not need the toolbar if it is just to add ##. These are writers, so they probably know all this. Is there a serious reason why we needed the toolbar?"
+24. "Since this is just a project, keep it as is and throw it in future work."
+25. "I was thinking the same thing. These appear to be what I have used in other projects, so I agree with using them. Sure, include the line-break flag."
+26. "That is my bad. I grabbed requirements from my previous project that did use APIs. If we don't need it, ignore that one."
+27. "I agree, Option 2 seems best here. The chances of this happening is probably rare, so Option 2 should be enough."
+28. "Yes, that should work."
+29. "Yes, Option 1. A demotion might cause that user to edit or vandalize their own entries in furstration. Option 1 prevents that."
+30. "Option 1, and yes, require current password for email changes."
+31. "I usually put each piece in its own app, as long as there isn't constant imports. Option 2 is probably best here. I don't think I'm familiar with factory_boy, so no? What does factory_boy do?"
+32. "Well, if you're going to building the tests, do we really need it?"
+33. "A1 and B1."
+34. "Option 1. This is just a project."
+35. `/prototype the entry page layout`
+36. "Option A is nearly exactly what I was looking for. Dark mode is always the best choice."
+37. "Dark by default; no light mode. I should have clarified that. I imagined it slightly differently, but I like this more. That's all."
+38. `/to-prd`
+39. "append a session log to PROMPTS.md at the repo root, under today's date, newest entry at the top (line 31); record every prompt the user gave you this session, in order, including any corrections; end the entry with a short summary: the outcome, any places where the user deviated from a recommended answer or asked follow-up questions, and anything that went sideways."
+
+(Prompts 11, 12, 15, 16, 22 are trimmed with "..." where they repeated reasoning; nothing that changed a decision was cut.)
+
+### Summary
+- **Outcome:** A 30-question design interview settled the whole design. Highlights:
+  - One shared fictional universe, with Archivist-managed entry types.
+  - A custom user model with email login and four tiers (PENDING/VIEWER/CONTRIBUTOR/MODERATOR, shown as Traveler/Reader/Scribe/Archivist).
+  - A Creator / Poster / Authors glossary, with tier-gated permission helpers.
+  - Soft delete, full revisions, a tier audit log and edit-conflict detection.
+  - Markdown body plus a "Label: value" infobox.
+  - One search view driven by the URL, with HTMX.
+  - Two apps, and conftest helpers for tests.
+
+  A three-variant entry-page prototype was built in `prototypes/entry-page.html`; variant A (Classic Wiki) was chosen, dark-only. The PRD was written to `prd/community-wiki.md`. No application code was written yet.
+- **Deviations:**
+  - Entry types: chose an Archivist-managed `EntryType` model over the recommended fixed choices, so new types don't need code changes.
+  - Moderator tier name: changed "Keeper" (recommended Set A) to "Archivist".
+  - Tier code names: first proposed renaming CREATOR to POSTER, then chose neutral names (PENDING/VIEWER/CONTRIBUTOR/MODERATOR) over the recommended themed constants.
+  - Formatting toolbar: asked for one, then dropped it after asking whether it was really needed.
+  - Discord-flavored Markdown: declined the recommendation and moved it to future work, but accepted the line-break flag.
+  - Testing: declined factory_boy.
+  - Theme: dark-only, no light toggle (the suggestion was dark default with a toggle).
+- **Follow-up questions asked:**
+  - Whether email login was much extra work.
+  - What to do about a creator vs. poster vs. author.
+  - Whether the creator should be auto-added as an author.
+  - Whether rollback code was needed.
+  - What factory_boy does.
+  - Why a toolbar was needed.
+- **Ideas the user added:**
+  - Searching by username.
+  - The infobox "pillar".
+  - Keeping the poster separate from the authors for role filtering.
+  - Soft delete as the fix for a rogue Archivist.
+- **Sideways:**
+  - DRF was in the requirements by mistake, carried over from a previous project. Caught at the API question and dropped; `project-idea.md` still needs updating.
+  - The rogue-Archivist discussion briefly considered stopping Archivists from editing others' entries. That would have broken the spec's moderation requirement, so it was resolved with traceability (revisions, audit log) plus recoverability (soft delete) instead.
+  - The prototype was opened in the browser but its rendering was never checked by the assistant. The user reviewed it visually and chose variant A.
+  - The PRD added a Testing Decisions section that isn't in the template, and spelled out the redirect for outdated entry URLs.

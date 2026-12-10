@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<!--
+  THROWAWAY PROTOTYPE: entry page layout.
+  Question: "What should the entry page layout look like?"
+  Open this file directly in a browser. Use the dark switcher (bottom-right) or the ← / → keys.
+  No backend, no persistence beyond remembering the selected variant.
+
+  DECISION (2026-12-10): Variant A "Classic Wiki" chosen.
+  - Breadcrumbs, then name + type badge + summary, with permission-gated actions on the right.
+  - Body on the left with a Contents box; a sticky sidebar on the right holds the image/type icon,
+    the name, and an infobox table with the Creator row first.
+  - Full-width attribution footer: Created | Edited (3 latest + "Show N more") | Authors (poster first, badged).
+  - Theme: DaisyUI "dark" only. No light mode and no theme toggle.
+  Why: it's the familiar wiki layout, the infobox stays visible on long entries, and the attribution is
+  visible without a click.
+-->
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PROTOTYPE · Entry page layout</title>
+<link href="https://cdn.jsdelivr.net/npm/daisyui@5" rel="stylesheet" type="text/css">
+<link href="https://cdn.jsdelivr.net/npm/daisyui@5/themes.css" rel="stylesheet" type="text/css">
+<script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+<style>
+  /* Rendered-Markdown styles (stand-in for the real Markdown output) */
+  .entry-body h2 { font-size: 1.35rem; font-weight: 700; margin: 1.75rem 0 .6rem; padding-bottom: .25rem; border-bottom: 1px solid color-mix(in oklab, currentColor 15%, transparent); scroll-margin-top: 5rem; }
+  .entry-body h2:first-child { margin-top: 0; }
+  .entry-body p { margin-bottom: .9rem; line-height: 1.75; }
+  .entry-body ul { list-style: disc; padding-left: 1.5rem; margin-bottom: .9rem; line-height: 1.75; }
+  .entry-body a { color: var(--color-primary); text-decoration: underline; text-underline-offset: 2px; }
+  .entry-body blockquote { border-left: 4px solid var(--color-primary); padding: .25rem 0 .25rem 1rem; margin: 1rem 0; font-style: italic; opacity: .85; }
+  .entry-body strong { font-weight: 700; }
+
+  /* Prototype switcher: deliberately NOT DaisyUI so it reads as "not part of the design" */
+  #proto-switcher { position: fixed; right: 12px; bottom: 12px; z-index: 9999; background: #111; color: #eee;
+    font: 12px/1.4 ui-monospace, Consolas, monospace; border: 2px dashed #f5a623; border-radius: 8px; padding: 10px 12px; width: 270px; box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  #proto-switcher button { background: #333; color: #eee; border: 1px solid #555; border-radius: 4px; padding: 2px 10px; cursor: pointer; }
+  #proto-switcher button:hover { background: #444; }
+  #proto-switcher select { background: #222; color: #eee; border: 1px solid #555; border-radius: 4px; width: 100%; padding: 2px; }
+  #proto-switcher .row { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin-top: 6px; }
+  #proto-switcher .tag { color: #f5a623; font-weight: bold; letter-spacing: .08em; }
+  #proto-switcher .state { margin-top: 8px; padding-top: 6px; border-top: 1px solid #333; color: #9c9; white-space: pre-wrap; }
+</style>
+</head>
+<body class="bg-base-100 text-base-content min-h-screen">
+
+<div id="app"></div>
+<div id="toast-area" class="toast toast-top toast-end z-50"></div>
+
+<div id="proto-switcher">
+  <div class="tag">⚑ PROTOTYPE SWITCHER</div>
+  <div class="row">
+    <button id="prev" title="Previous (←)">←</button>
+    <span id="variant-label" style="text-align:center;flex:1"></span>
+    <button id="next" title="Next (→)">→</button>
+  </div>
+  <div class="row" style="display:block">
+    View as:
+    <select id="view-as"></select>
+  </div>
+  <div class="row">
+    <label><input type="checkbox" id="no-image"> No image (type icon)</label>
+    <label><input type="checkbox" id="dark"> Dark</label>
+  </div>
+  <div class="state" id="state"></div>
+</div>
+
+<script>
+/* ---------------- Fake data (realistic domain content) ---------------- */
+const SITE_NAME = "The Ember Archive";
+
+const entry = {
+  id: 42, slug: "aria-vell", name: "Aria Vell", type: "Character",
+  summary: "A disgraced court cartographer who mapped the Shifting Coast, and then erased it from every chart in the realm.",
+  creators: ["Moonquill"], otherCreators: "",
+  infoboxText: `Species: Half-elf
+Age: 312
+Affiliation: The Silver Court (formerly)
+Home: [Silverhold](#)
+Status: Missing
+First appears in the Tidebreak arc.`,
+  poster: "Quillfeather",
+  authors: ["Moonquill", "Ashbyrne"],
+  created: "Sep 14, 2026 · 7:02 PM",
+  edits: [
+    { when: "Dec 8, 2026 · 9:41 PM",  by: "Moonquill" },
+    { when: "Dec 2, 2026 · 4:15 PM",  by: "Quillfeather" },
+    { when: "Nov 19, 2026 · 11:03 AM", by: "Ashbyrne" },
+    { when: "Nov 2, 2026 · 8:20 PM",  by: "Orren" },
+    { when: "Oct 21, 2026 · 6:48 PM", by: "Quillfeather" },
+    { when: "Sep 30, 2026 · 10:12 PM", by: "Moonquill" },
+    { when: "Sep 15, 2026 · 1:37 PM", by: "Quillfeather" },
+  ],
+  sections: [
+    { id: "overview", title: "Overview", html: `
+      <p>Aria Vell served as Royal Cartographer to the <a href="#">Silver Court</a> for nearly two centuries. She is best known for the <strong>Tidebreak Survey</strong>, the only complete map of the Shifting Coast ever made. Every copy of it vanished on the same night.</p>
+      <p>Most scholars of the Court believe she destroyed the maps herself. A smaller faction argues that the coast <em>asked</em> her to.</p>` },
+    { id: "appearance", title: "Appearance", html: `
+      <p>Tall and narrow-shouldered, with silver-streaked black hair usually tied back with a length of surveyor's cord.</p>
+      <ul>
+        <li>Ink-stained fingertips that never fully wash clean</li>
+        <li>A brass compass worn on a chain; its needle points <em>away</em> from her</li>
+        <li>Grey travelling coat lined with folded charts</li>
+      </ul>` },
+    { id: "history", title: "History", html: `
+      <p>Born in the river districts of <a href="#">Silverhold</a>, Aria apprenticed under Master Cartographer Edrin Hale at age forty, young by half-elf standards. She was appointed to the Court within a decade.</p>
+      <p>In her 287th year, she led the Tidebreak expedition along the Shifting Coast. Of the twelve surveyors who departed, four returned. Aria delivered the finished survey to the Court, and three nights later every copy, including the Queen's own, was found blank.</p>
+      <blockquote>"Every map is a promise. I simply broke one." — Aria Vell, at her hearing</blockquote>
+      <p>She was stripped of title and exiled. Her current whereabouts are unknown.</p>` },
+    { id: "relationships", title: "Relationships", html: `
+      <ul>
+        <li><a href="#">Edrin Hale</a>: mentor; publicly disowned her after the hearing</li>
+        <li><a href="#">Queen Ysolde</a>: former patron; signed the exile order</li>
+        <li><a href="#">Aria Vell (Shadow Realm)</a>: an alternate version of Aria from the Shadow Realm arc</li>
+      </ul>` },
+  ],
+};
+
+const viewers = {
+  reader:    { name: "Pellwick",     tier: "Reader",    tierNum: 1, label: "Reader (not involved)" },
+  scribe:    { name: "Tamsin",       tier: "Scribe",    tierNum: 2, label: "Scribe (not involved)" },
+  author:    { name: "Moonquill",    tier: "Scribe",    tierNum: 2, label: "Scribe who is an author" },
+  poster:    { name: "Quillfeather", tier: "Scribe",    tierNum: 2, label: "Scribe who is the poster" },
+  archivist: { name: "Orren",        tier: "Archivist", tierNum: 3, label: "Archivist" },
+};
+
+const variants = [
+  { key: "A", name: "Classic Wiki",     render: renderA },
+  { key: "B", name: "Character Sheet",  render: renderB },
+  { key: "C", name: "Reading Column",   render: renderC },
+];
+
+/* ---------------- State ---------------- */
+const state = {
+  variant: Math.min(+localStorage.getItem("proto.variant") || 0, variants.length - 1),
+  viewAs: localStorage.getItem("proto.viewAs") || "poster",
+  noImage: localStorage.getItem("proto.noImage") === "1",
+  dark: localStorage.getItem("proto.dark") === "1",
+};
+
+function perms() {
+  const v = viewers[state.viewAs];
+  const isPoster = v.name === entry.poster, isAuthor = entry.authors.includes(v.name);
+  const mod = v.tierNum >= 3, contrib = v.tierNum >= 2;
+  return {
+    edit: mod || (contrib && (isPoster || isAuthor)),
+    manageAuthors: mod || (contrib && isPoster),
+    delete: mod || (contrib && isPoster),
+  };
+}
+
+/* ---------------- Shared helpers ---------------- */
+const initials = n => n.replace(/[^A-Z]/g, "").slice(0, 2) || n.slice(0, 2).toUpperCase();
+const mdLink = s => s.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a class="link link-primary" href="$2">$1</a>');
+
+// Parses "Label: value" lines; lines without a colon become full-width notes.
+function infoboxRows() {
+  const rows = [{ label: "Creator", value: [...entry.creators.map(c => `<a class="link link-primary" href="#">${c}</a>`), entry.otherCreators].filter(Boolean).join(", "), creator: true }];
+  for (const line of entry.infoboxText.split("\n")) {
+    const i = line.indexOf(":");
+    if (i > 0 && i < 25) rows.push({ label: line.slice(0, i).trim(), value: mdLink(line.slice(i + 1).trim()) });
+    else if (line.trim()) rows.push({ note: mdLink(line.trim()) });
+  }
+  return rows;
+}
+
+function portrait(cls = "") {
+  if (state.noImage) {
+    return `<div class="${cls} bg-base-200 flex flex-col items-center justify-center gap-2 text-base-content/50">
+      <svg xmlns="http://www.w3.org/2000/svg" class="w-16 h-16" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.1a7.5 7.5 0 0 1 15 0A17.9 17.9 0 0 1 12 21.75c-2.68 0-5.22-.58-7.5-1.65Z"/></svg>
+      <span class="text-xs">Character · default icon</span></div>`;
+  }
+  return `<div class="${cls} overflow-hidden"><svg viewBox="0 0 300 380" preserveAspectRatio="xMidYMid slice" class="w-full h-full block">
+    <defs><linearGradient id="pg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4b3f72"/><stop offset="1" stop-color="#c06c84"/></linearGradient></defs>
+    <rect width="300" height="380" fill="url(#pg)"/>
+    <circle cx="150" cy="150" r="62" fill="rgba(255,255,255,.28)"/>
+    <path d="M40 380 Q150 205 260 380Z" fill="rgba(255,255,255,.28)"/>
+    <text x="150" y="365" text-anchor="middle" fill="rgba(255,255,255,.7)" font-size="13" font-family="sans-serif">uploaded image</text>
+  </svg></div>`;
+}
+
+function avatar(name, size = "w-7") {
+  return `<div class="avatar avatar-placeholder"><div class="bg-neutral text-neutral-content ${size} rounded-full"><span class="text-[10px]">${initials(name)}</span></div></div>`;
+}
+
+function actionButtons(style = "row") {
+  const p = perms();
+  const btn = (label, cls, msg) => `<button class="btn btn-sm ${cls}" data-toast="${msg}">${label}</button>`;
+  const items = [
+    p.edit ? btn("✎ Edit", "btn-primary", "Prototype: would open the edit form") : "",
+    p.manageAuthors ? btn("👥 Manage authors", "btn-ghost", "Prototype: would open the HTMX author picker") : "",
+    btn("🔗 Copy link", "btn-ghost", "Link copied: /entries/42/aria-vell/"),
+    p.delete ? btn("🗑 Delete", "btn-ghost text-error", "Prototype: would ask to confirm, then soft-delete") : "",
+  ].filter(Boolean);
+  return `<div class="flex flex-wrap gap-2 ${style === "dock" ? "justify-center" : ""}">${items.join("")}</div>`;
+}
+
+function bodyHtml() {
+  return entry.sections.map(s => `<h2 id="${s.id}">${s.title}</h2>${s.html}`).join("");
+}
+
+function authorsInline() {
+  return [
+    `<span class="inline-flex items-center gap-1">${avatar(entry.poster)} <a class="link" href="#">${entry.poster}</a> <span class="badge badge-sm badge-primary badge-outline">poster</span></span>`,
+    ...entry.authors.map(a => `<span class="inline-flex items-center gap-1">${avatar(a)} <a class="link" href="#">${a}</a></span>`),
+  ].join(`<span class="opacity-30">·</span>`);
+}
+
+function navbar() {
+  const v = viewers[state.viewAs];
+  return `<div class="navbar bg-base-200 border-b border-base-300 px-4 sticky top-0 z-40">
+    <div class="flex-1 gap-4 flex items-center">
+      <a class="text-lg font-bold">📜 ${SITE_NAME}</a>
+      <a class="btn btn-ghost btn-sm">Browse</a>
+      ${v.tierNum >= 2 ? `<a class="btn btn-ghost btn-sm">+ New entry</a>` : ""}
+      ${v.tierNum >= 3 ? `<a class="btn btn-ghost btn-sm">Archivist tools <span class="badge badge-warning badge-sm">Travelers 3</span></a>` : ""}
+    </div>
+    <div class="flex items-center gap-2">
+      <label class="input input-sm hidden md:flex w-56"><span class="opacity-50">⌕</span><input type="search" placeholder="Search the archive…"></label>
+      <div class="flex items-center gap-2 text-sm">${avatar(v.name, "w-8")} <span class="hidden sm:inline">${v.name}</span> <span class="badge badge-sm">${v.tier}</span></div>
+    </div>
+  </div>`;
+}
+
+/* ---------------- Variant A: Classic Wiki ----------------
+   Two columns: body left (with contents box), sticky infobox sidebar right.
+   Attribution as a full-width card at the bottom. */
+function renderA() {
+  const rows = infoboxRows();
+  const shownEdits = entry.edits.slice(0, 3), moreEdits = entry.edits.slice(3);
+  const editLi = e => `<li>${e.when} by <a class="link" href="#">${e.by}</a></li>`;
+  return `${navbar()}
+  <main class="max-w-6xl mx-auto px-4 py-6">
+    <div class="breadcrumbs text-sm mb-2"><ul><li><a>Browse</a></li><li><a>Characters</a></li><li>${entry.name}</li></ul></div>
+    <div class="flex flex-wrap items-start justify-between gap-4 mb-6">
+      <div>
+        <div class="flex items-center gap-3"><h1 class="text-3xl font-bold">${entry.name}</h1><span class="badge badge-secondary">${entry.type}</span></div>
+        <p class="mt-2 text-base-content/70 max-w-2xl">${entry.summary}</p>
+      </div>
+      ${actionButtons()}
+    </div>
+
+    <div class="grid gap-8 lg:grid-cols-[1fr_320px]">
+      <article class="min-w-0">
+        <div class="card bg-base-200 card-sm inline-block mb-6"><div class="card-body">
+          <div class="font-semibold">Contents</div>
+          <ol class="list-decimal pl-5 text-sm">${entry.sections.map(s => `<li><a class="link link-hover" href="#${s.id}">${s.title}</a></li>`).join("")}</ol>
+        </div></div>
+        <div class="entry-body">${bodyHtml()}</div>
+      </article>
+
+      <aside class="lg:sticky lg:top-20 self-start">
+        <div class="card bg-base-100 border border-base-300 shadow-sm">
+          ${portrait("aspect-[4/5] rounded-t-box")}
+          <div class="card-body p-0">
+            <div class="text-center font-bold py-2 bg-base-200">${entry.name}</div>
+            <table class="table table-sm">
+              ${rows.map(r => r.note
+                ? `<tr><td colspan="2" class="text-center italic text-base-content/70">${r.note}</td></tr>`
+                : `<tr class="${r.creator ? "bg-primary/5" : ""}"><th class="w-28 align-top">${r.label}</th><td>${r.value}</td></tr>`).join("")}
+            </table>
+          </div>
+        </div>
+      </aside>
+    </div>
+
+    <footer class="card bg-base-200 mt-10"><div class="card-body text-sm grid gap-4 md:grid-cols-3">
+      <div><div class="font-semibold mb-1">Created</div>${entry.created}</div>
+      <div><div class="font-semibold mb-1">Edited (${entry.edits.length})</div>
+        <ul>${shownEdits.map(editLi).join("")}</ul>
+        ${moreEdits.length ? `<details class="mt-1"><summary class="cursor-pointer link link-hover">Show ${moreEdits.length} more</summary><ul>${moreEdits.map(editLi).join("")}</ul></details>` : ""}
+      </div>
+      <div><div class="font-semibold mb-1">Authors</div><div class="flex flex-wrap items-center gap-2">${authorsInline()}</div></div>
+    </div></footer>
+  </main>`;
+}
+
+/* ---------------- Variant B: Character Sheet ----------------
+   Full-width hero: big image + name + infobox shown as stat tiles.
+   Section chips under the hero, full-width body below, attribution as a timeline. */
+function renderB() {
+  const rows = infoboxRows();
+  const facts = rows.filter(r => !r.note), notes = rows.filter(r => r.note);
+  return `${navbar()}
+  <section class="bg-gradient-to-b from-base-200 to-base-100 border-b border-base-300">
+    <div class="max-w-6xl mx-auto px-4 py-8 flex flex-col md:flex-row gap-8">
+      ${portrait("w-full md:w-64 h-80 md:h-80 shrink-0 rounded-box shadow-lg")}
+      <div class="flex-1 min-w-0">
+        <span class="badge badge-secondary">${entry.type}</span>
+        <h1 class="text-5xl font-black tracking-tight mt-2">${entry.name}</h1>
+        <p class="mt-3 text-lg text-base-content/70 max-w-2xl">${entry.summary}</p>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mt-6">
+          ${facts.map(r => `<div class="rounded-box p-3 ${r.creator ? "bg-primary text-primary-content" : "bg-base-100 border border-base-300"}">
+              <div class="text-[11px] uppercase tracking-wider opacity-70">${r.label}</div>
+              <div class="font-semibold ${r.creator ? "[&_a]:text-primary-content" : ""}">${r.value}</div></div>`).join("")}
+        </div>
+        ${notes.map(n => `<p class="mt-3 text-sm italic text-base-content/60">${n.note}</p>`).join("")}
+        <div class="mt-6">${actionButtons()}</div>
+      </div>
+    </div>
+  </section>
+
+  <nav class="sticky top-16 z-30 bg-base-100/90 backdrop-blur border-b border-base-300">
+    <div class="max-w-6xl mx-auto px-4 py-2 flex gap-2 overflow-x-auto">
+      ${entry.sections.map(s => `<a href="#${s.id}" class="btn btn-xs btn-ghost rounded-full border border-base-300">${s.title}</a>`).join("")}
+    </div>
+  </nav>
+
+  <main class="max-w-6xl mx-auto px-4 py-8">
+    <div class="entry-body max-w-3xl">${bodyHtml()}</div>
+
+    <footer class="mt-12 border-t border-base-300 pt-6 grid gap-8 md:grid-cols-2">
+      <div>
+        <h3 class="font-bold mb-3">History</h3>
+        <ul class="timeline timeline-vertical timeline-compact timeline-snap-icon">
+          ${entry.edits.map((e, i) => `<li>${i ? "<hr>" : ""}<div class="timeline-middle">●</div>
+            <div class="timeline-end mb-3 text-sm"><time class="opacity-60">${e.when}</time><div>Edited by <a class="link" href="#">${e.by}</a></div></div><hr></li>`).join("")}
+          <li><hr><div class="timeline-middle text-primary">★</div>
+            <div class="timeline-end text-sm"><time class="opacity-60">${entry.created}</time><div>Created by <a class="link" href="#">${entry.poster}</a></div></div></li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="font-bold mb-3">Authors</h3>
+        <div class="flex flex-col gap-3">
+          ${[entry.poster, ...entry.authors].map((a, i) => `<div class="flex items-center gap-3">${avatar(a, "w-10")}
+            <div><a class="link font-medium" href="#">${a}</a><div class="text-xs opacity-60">${i === 0 ? "Poster" : "Author"}</div></div></div>`).join("")}
+        </div>
+      </div>
+    </footer>
+  </main>`;
+}
+
+/* ---------------- Variant C: Reading Column ----------------
+   Single narrow centred column; image + infobox float inside the text (text wraps).
+   Actions in a floating dock; attribution as one summary line that expands to full history. */
+function renderC() {
+  const rows = infoboxRows();
+  const last = entry.edits[0];
+  return `${navbar()}
+  <main class="max-w-3xl mx-auto px-4 pt-10 pb-28">
+    <header class="text-center mb-8">
+      <div class="text-xs uppercase tracking-[.3em] text-base-content/50">${entry.type}</div>
+      <h1 class="text-4xl font-serif font-bold mt-2">${entry.name}</h1>
+      <p class="mt-3 italic text-base-content/70">${entry.summary}</p>
+      <div class="divider w-24 mx-auto"></div>
+    </header>
+
+    <article class="entry-body font-serif text-[17px]">
+      <aside class="float-none sm:float-right sm:w-64 sm:ml-6 mb-4 border border-base-300 rounded-box overflow-hidden bg-base-100 font-sans text-sm">
+        ${portrait("aspect-square")}
+        <dl class="divide-y divide-base-300">
+          ${rows.map(r => r.note
+            ? `<div class="px-3 py-2 italic text-base-content/60 text-xs">${r.note}</div>`
+            : `<div class="px-3 py-1.5 flex gap-2 ${r.creator ? "bg-base-200" : ""}"><dt class="w-24 shrink-0 font-semibold text-base-content/70">${r.label}</dt><dd>${r.value}</dd></div>`).join("")}
+        </dl>
+      </aside>
+      ${bodyHtml()}
+    </article>
+
+    <footer class="clear-both mt-12 text-sm">
+      <div class="divider"></div>
+      <div class="collapse collapse-arrow bg-base-200">
+        <input type="checkbox">
+        <div class="collapse-title">
+          Posted by <strong>${entry.poster}</strong> on ${entry.created.split(" · ")[0]} · Last edited ${last.when.split(" · ")[0]} by <strong>${last.by}</strong>
+          <span class="opacity-60">· ${entry.edits.length} edits · ${entry.authors.length + 1} authors</span>
+        </div>
+        <div class="collapse-content grid gap-6 sm:grid-cols-2">
+          <div><div class="font-semibold mb-2">Authors</div><div class="flex flex-col gap-2">${authorsInline().split(`<span class="opacity-30">·</span>`).join("")}</div></div>
+          <div><div class="font-semibold mb-2">Created</div><p>${entry.created}</p>
+            <div class="font-semibold mt-3 mb-2">Edited</div>
+            <ul>${entry.edits.map(e => `<li>${e.when} · ${e.by}</li>`).join("")}</ul></div>
+        </div>
+      </div>
+    </footer>
+  </main>
+
+  <div class="fixed bottom-4 left-1/2 -translate-x-1/2 z-40 bg-base-100 border border-base-300 shadow-xl rounded-full px-3 py-2">
+    ${actionButtons("dock")}
+  </div>`;
+}
+
+/* ---------------- Rendering + switcher ---------------- */
+function render() {
+  document.documentElement.dataset.theme = state.dark ? "dark" : "light";
+  const v = variants[state.variant];
+  document.getElementById("app").innerHTML = v.render();
+  document.getElementById("variant-label").textContent = `${v.key} · ${v.name}`;
+  document.getElementById("view-as").value = state.viewAs;
+  document.getElementById("no-image").checked = state.noImage;
+  document.getElementById("dark").checked = state.dark;
+  const p = perms(), viewer = viewers[state.viewAs];
+  document.getElementById("state").textContent =
+    `variant: ${v.key} (${state.variant + 1}/${variants.length})
+viewer:  ${viewer.name} [${viewer.tier}]
+can edit: ${p.edit}  manage authors: ${p.manageAuthors}
+can delete: ${p.delete}
+image: ${state.noImage ? "none → type icon" : "uploaded"}`;
+  localStorage.setItem("proto.variant", state.variant);
+  localStorage.setItem("proto.viewAs", state.viewAs);
+  localStorage.setItem("proto.noImage", state.noImage ? "1" : "0");
+  localStorage.setItem("proto.dark", state.dark ? "1" : "0");
+}
+
+function step(d) { state.variant = (state.variant + d + variants.length) % variants.length; render(); window.scrollTo(0, 0); }
+
+const sel = document.getElementById("view-as");
+sel.innerHTML = Object.entries(viewers).map(([k, v]) => `<option value="${k}">${v.name}: ${v.label}</option>`).join("");
+sel.onchange = e => { state.viewAs = e.target.value; render(); };
+document.getElementById("no-image").onchange = e => { state.noImage = e.target.checked; render(); };
+document.getElementById("dark").onchange = e => { state.dark = e.target.checked; render(); };
+document.getElementById("prev").onclick = () => step(-1);
+document.getElementById("next").onclick = () => step(1);
+document.addEventListener("keydown", e => {
+  if (["INPUT", "SELECT", "TEXTAREA"].includes(document.activeElement.tagName)) return;
+  if (e.key === "ArrowLeft") step(-1);
+  if (e.key === "ArrowRight") step(1);
+});
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-toast]");
+  if (!b) return;
+  const t = document.createElement("div");
+  t.className = "alert alert-info text-sm";
+  t.textContent = b.dataset.toast;
+  document.getElementById("toast-area").appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+});
+
+render();
+</script>
+</body>
+</html>
