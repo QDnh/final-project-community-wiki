@@ -28,6 +28,33 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Phase 3 (entry types and the read-only entry page) implemented
+
+### Prompts
+1. `/implement @prd/community-wiki.md @plans\community-wiki.md Implement Phase 3.`
+2. (Answered the TDD question: "No, write tests after (Recommended)".)
+3. "The 404 is not themed."
+4. "It works now, continue. Make a note in the README."
+5. (Answered the finish questions: append PROMPTS.md; commit and push as "Implemented Phase 3".)
+
+### Summary
+- **Outcome:** Added the `wiki` app with the EntryType model (slug fixed at creation) and the
+  Entry model (soft-delete fields, a default manager that hides deleted entries, and an
+  `all_objects` manager). A data migration seeds Character, Location, Item and Ability with
+  suggested labels. Both models are in the admin, which sets the poster automatically. The entry
+  page follows variant A, with breadcrumbs, a type badge, the summary, a Copy link button and a
+  sticky infobox sidebar; the body and infobox show as escaped plain text for now. `/entries/<id>/`
+  and outdated slugs redirect with a 301. Added themed 403 (naming the required tier), 404 and
+  standalone 500 pages. 27 new tests; 90 pass in total; Ruff is clean. The README now explains setup
+  and how to view the error pages.
+- **Deviations:** None; the recommended no-TDD option was chosen. Image and icon fields were left
+  for Phase 6, and the at-least-one-creator rule for the Phase 4 form.
+- **Sideways:** Ruff's Django model-ordering rule flagged the manager order; fixed with
+  `default_manager_name`, and the uncommitted initial migration was regenerated rather than adding a
+  second one. During manual testing the 404 looked unthemed: `.env` had `DEBUG=True`, which shows
+  Django's debug page, and with `DEBUG=False` the dev server stops serving CSS. Running with
+  `--insecure` fixed it; no code change was needed, and the steps were documented in the README.
+
 ## 2026-12-10 — Phase 2 (Archivist approval and tier management) implemented with TDD
 
 ### Prompts

@@ -8,4 +8,5 @@ urlpatterns = [
     path("accounts/", include("accounts.urls")),
     # Placeholder home page; the wiki app's browse page replaces it later.
     path("", HomeView.as_view(), name="home"),
+    path("", include("wiki.urls")),
 ]

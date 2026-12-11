@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Access denied{% endblock %}
+{% block content %}
+  <div class="card bg-base-200 max-w-xl mx-auto">
+    <div class="card-body items-center text-center">
+      <p class="text-5xl font-bold opacity-40">403</p>
+      <h1 class="card-title text-2xl">This part of the archive is sealed to you</h1>
+      <p>{{ exception|default:"Your tier does not allow this action." }}</p>
+      <p class="opacity-70">If you think you should have access, ask an Archivist to review your tier.</p>
+      <div class="card-actions mt-2">
+        <a href="{% url 'home' %}" class="btn btn-primary">Back to the archive</a>
+      </div>
+    </div>
+  </div>
+{% endblock %}

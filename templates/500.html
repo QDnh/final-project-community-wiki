@@ -1,0 +1,28 @@
+{% load tailwind_cli %}<!DOCTYPE html>
+{% comment %}
+Standalone on purpose: Django renders the 500 page without the request or context
+processors, so it must not depend on base.html, the navbar or the database.
+{% endcomment %}
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Server error</title>
+  {% tailwind_css %}
+</head>
+<body class="min-h-screen bg-base-100 text-base-content">
+  <main class="mx-auto max-w-5xl px-4 py-16">
+    <div class="card bg-base-200 max-w-xl mx-auto">
+      <div class="card-body items-center text-center">
+        <p class="text-5xl font-bold opacity-40">500</p>
+        <h1 class="card-title text-2xl">Something went wrong in the archive</h1>
+        <p>The server ran into a problem and could not finish your request. Nothing you did caused this.</p>
+        <p class="opacity-70">Please try again in a moment. If it keeps happening, let an Archivist know.</p>
+        <div class="card-actions mt-2">
+          <a href="/" class="btn btn-primary">Back to the archive</a>
+        </div>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

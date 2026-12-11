@@ -21,5 +21,10 @@ class TierRequiredMixin(LoginRequiredMixin):
         if user.effective_tier == Tier.PENDING:
             return redirect("accounts:pending")
         if not user.has_tier(self.required_tier):
-            raise PermissionDenied
+            # The themed 403 page shows this message, naming the tier that is needed.
+            required = Tier(self.required_tier).label
+            raise PermissionDenied(
+                f"This page is for members of the {required} tier and above. "
+                f"Your tier is {user.effective_tier.label}."
+            )
         return super().dispatch(request, *args, **kwargs)

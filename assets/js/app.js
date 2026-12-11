@@ -1,4 +1,4 @@
-// Toasts, HTMX error messages and the Archivist-promotion confirmation.
+// Toasts, HTMX error messages, "Copy link" buttons and the Archivist-promotion confirmation.
 (function () {
   const TOAST_MS = 5000;
 
@@ -22,7 +22,8 @@
     const toast = document.createElement("div");
     toast.setAttribute("role", "alert");
     toast.dataset.toast = "";
-    toast.className = "alert cursor-pointer " + (kind === "error" ? "alert-error" : "alert-info");
+    const kinds = { error: "alert-error", success: "alert-success" };
+    toast.className = "alert cursor-pointer " + (kinds[kind] || "alert-info");
     const span = document.createElement("span");
     span.textContent = text;
     toast.appendChild(span);
@@ -49,6 +50,21 @@
   // The request never reached the server.
   document.addEventListener("htmx:sendError", () => {
     showToast("Could not reach the server. Check your connection and try again.", "error");
+  });
+
+  // "Copy link" buttons copy their entry's canonical URL to the clipboard.
+  document.addEventListener("click", (event) => {
+    const button = event.target.closest("[data-copy-link]");
+    if (!button) return;
+    if (!navigator.clipboard) {
+      // The clipboard API only exists on secure pages (https or localhost).
+      showToast("Could not copy the link. Copy it from the address bar.", "error");
+      return;
+    }
+    navigator.clipboard
+      .writeText(button.dataset.copyLink)
+      .then(() => showToast("Link copied to the clipboard.", "success"))
+      .catch(() => showToast("Could not copy the link. Copy it from the address bar.", "error"));
   });
 
   // Promoting to Archivist can only be undone by the site owner, so ask first.
