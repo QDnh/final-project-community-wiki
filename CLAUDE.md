@@ -12,7 +12,7 @@ A private, invite-only Django wiki where a community of writers documents one sh
 
 - Run the site (Django + Tailwind watcher): `uv run python manage.py tailwind runserver`
 - Apply migrations: `uv run python manage.py migrate`
-- Tests: `uv run pytest`
+- Tests: `uv run pytest`. The full suite takes several minutes, so while working run only the affected files (`uv run pytest path/to/test_file.py`), and run the full suite once, at the end of a phase or before committing.
 - Lint and format: `uv run ruff check .` and `uv run ruff format .`
 - Copy `.env.example` to `.env` before first run.
 
@@ -31,7 +31,7 @@ A private, invite-only Django wiki where a community of writers documents one sh
 - Permission helpers live in `accounts/permissions.py`; templates use them through the `permissions` tag library (`{% load permissions %}`).
 - Views require a minimum tier through `TierRequiredMixin` (`accounts/mixins.py`) and its `required_tier`; it sends Travelers to the pending page and raises a 403 whose message names the needed tier.
 - `Entry.objects` hides soft-deleted entries; use `Entry.all_objects` only in the admin and for ownership checks.
-- Every entry save (app or admin) calls `Entry.save_revision(editor)` after the creators and authors are saved, in the same transaction; it is the only place revisions are written.
+- Every entry save or author change (app or admin) calls `Entry.save_revision(editor)` after the creators and authors are saved, in the same transaction; it is the only place revisions are written.
 - Actions that change accounts go through `accounts/services.py`, which checks permission and writes the audit record.
 - Feedback uses Django `messages`; `HtmxMessagesMiddleware` turns them into toasts on HTMX responses too, so views never build toasts themselves.
 - User-written Markdown (entry bodies, infobox values) is rendered only through `wiki/rendering.py`, which sanitizes with nh3; templates use `|safe` only on its output.
