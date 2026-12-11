@@ -109,6 +109,15 @@ TAILWIND_CLI_USE_DAISY_UI = True
 TAILWIND_CLI_SRC_CSS = "tailwind/source.css"
 
 
+# Uploaded images (entry images, type icons), served locally during development.
+
+MEDIA_URL = "media/"
+MEDIA_ROOT = BASE_DIR / "media"
+
+# The largest image a user may upload, in bytes.
+MAX_IMAGE_SIZE = 2 * 1024 * 1024
+
+
 # Email: printed to the console during development.
 
 MAILERS = {

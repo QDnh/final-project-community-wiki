@@ -23,6 +23,7 @@ class EntryAdmin(admin.ModelAdmin):
         "name",
         "entry_type",
         "summary",
+        "image",
         "body",
         "infobox",
         "creators",

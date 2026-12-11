@@ -282,7 +282,7 @@ The community needs one private place where verified members can read the canon 
 ### Images
 - An entry can have one image. It is optional, validated as a real image with Pillow, limited to JPG, PNG, WebP and GIF, and capped by a size setting that defaults to 2 MB.
 - Images are stored under media during development and served locally.
-- Replaced image files are kept so that revisions can reference them. Files are removed only when an entry is permanently deleted by the superuser.
+- Replaced image files are kept so that revisions can reference them. Files are removed only when the superuser permanently deletes an entry or deletes revisions, and only once no remaining revision or entry references them.
 - When an entry has no image, the page and its cards show the type's default icon, or a generic placeholder if the type has none.
 
 ### Revisions
@@ -294,7 +294,7 @@ The community needs one private place where verified members can read the canon 
   - a full copy of the content: name, type, summary, body, infobox, image reference, linked creators, free-text creators, and the authors list
 - The entry page's "edited" list comes from these revision records.
 - The admin site lets the superuser view revisions and restore one, which writes a new revision. Old revision content is not shown to regular users.
-- The superuser can also delete a revision in the admin site, as a failsafe for data that must be removed. The app itself only ever adds revisions.
+- The superuser can also delete a revision in the admin site, as a failsafe for data that must be removed. Deleting revisions also removes any image file that no other revision or entry still references, so a bad image can be removed by deleting every revision that uses it. The app itself only ever adds revisions.
 
 ### Edit conflicts
 - The edit form carries the revision number the user started from in a hidden field.

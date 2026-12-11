@@ -2,6 +2,7 @@ from django import forms
 
 from accounts.models import Tier, User
 
+from .images import size_limit_text
 from .models import Entry
 
 
@@ -28,7 +29,16 @@ class EntryForm(CreatorRequiredMixin, forms.ModelForm):
 
     class Meta:
         model = Entry
-        fields = ("name", "entry_type", "summary", "body", "infobox", "creators", "other_creators")
+        fields = (
+            "name",
+            "entry_type",
+            "summary",
+            "image",
+            "body",
+            "infobox",
+            "creators",
+            "other_creators",
+        )
         labels = {
             "creators": "Creators (members)",
             "other_creators": "Other creators",
@@ -47,10 +57,17 @@ class EntryForm(CreatorRequiredMixin, forms.ModelForm):
             "body": forms.Textarea(attrs={"rows": 14}),
             "infobox": forms.Textarea(attrs={"rows": 5}),
             "creators": forms.SelectMultiple(attrs={"size": 6}),
+            "image": forms.ClearableFileInput(
+                attrs={"accept": "image/jpeg,image/png,image/webp,image/gif"}
+            ),
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["image"].help_text = (
+            f"Optional. A JPG, PNG, WebP or GIF up to {size_limit_text()}. "
+            "Without one, the entry shows its type's icon."
+        )
         # Creators are picked from approved, active members.
         self.fields["creators"].queryset = (
             User.objects.filter(is_active=True)
@@ -60,7 +77,9 @@ class EntryForm(CreatorRequiredMixin, forms.ModelForm):
         # DaisyUI styling for each widget.
         for field in self.fields.values():
             widget = field.widget
-            if isinstance(widget, forms.SelectMultiple | forms.Textarea):
+            if isinstance(widget, forms.ClearableFileInput):
+                css = "file-input w-full"
+            elif isinstance(widget, forms.SelectMultiple | forms.Textarea):
                 css = "textarea w-full"
             elif isinstance(widget, forms.Select):
                 css = "select w-full"
@@ -87,6 +106,7 @@ class EntryAdminForm(CreatorRequiredMixin, forms.ModelForm):
             "name",
             "entry_type",
             "summary",
+            "image",
             "body",
             "infobox",
             "creators",

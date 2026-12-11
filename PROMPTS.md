@@ -28,6 +28,45 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Phase 6 (images) implemented
+
+### Prompts
+1. `/implement @prd/community-wiki.md @plans\community-wiki.md Implement Phase 6.`
+2. (Answered the TDD question: "Yes, use TDD (Recommended)".)
+3. "I approve of the behavior tests. Speed through them. Check they go red, make them green, and
+   pause after each behavior to give me the verdict."
+4. "yes, move on to behavior 2"
+5. "yes, move on to behavior 3"
+6. "For superuser, should we add the ability to delete old images with the addition of deleting
+   revisions?"
+7. "yes, go with option 1 and add it to Phase 9"
+8. "Is the image meant to fit the rectangle when it is used as a default?"
+9. "go with option 1"
+10. "I think it is good now."
+11. (Answered the finish questions: append PROMPTS.md; commit and push as "Implemented Phase 6".)
+
+### Summary
+- **Outcome:** Entries have one optional image and entry types have a default icon (set in the
+  admin until Phase 11). `wiki/images.py` adds `UploadedImageField`, which accepts only real
+  JPG, PNG, WebP and GIF files (Pillow checks the content, not just the name) up to the
+  `MAX_IMAGE_SIZE` setting (default 2 MB), with clear field errors in both the app and the
+  admin. Each revision records a reference to the entry's image file; replaced files are kept.
+  The sidebar uses a reusable `entry_image.html` partial: the entry's image fills the box, else
+  the type icon is shown small and centered with the type name, else a generic placeholder.
+  Media is served locally in development and git-ignored; tests upload to a temporary folder.
+  Pillow was added. Three behaviors were built test-first (format check, size limit, replaced
+  image kept and referenced by the older revision). 136 tests pass, Ruff is clean.
+- **Deviations:** No recommendations were overridden. The user asked whether the superuser
+  should be able to delete old images along with revisions. Agreed on deleting a revision's
+  image file only once no other revision or entry references it, built in Phase 9; the plan's
+  Phase 9 and the PRD were updated. The user asked whether the default type icon should fill
+  the image box; it stays small and centered (as in the prototype), and the type name caption
+  from the prototype was added under it.
+- **Sideways:** The full test suite now takes about two minutes, so it was run in the
+  background; slow password hashing in test users was noted as a possible later speed-up.
+  Behavior 3's test showed that keeping old files needed no code (Django's storage never
+  overwrites or deletes them); only the revision's image reference was missing.
+
 ## 2026-12-10 — Phase 5 (Markdown body, infobox and table of contents) implemented
 
 ### Prompts

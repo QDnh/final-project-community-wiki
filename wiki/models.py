@@ -4,6 +4,8 @@ from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
 
+from .images import UploadedImageField
+
 
 class EntryType(models.Model):
     """A category of entry, such as Character or Location."""
@@ -15,6 +17,8 @@ class EntryType(models.Model):
         blank=True,
         help_text="Infobox labels suggested for new entries of this type, one per line.",
     )
+    # Shown for entries of this type that have no image of their own.
+    icon = UploadedImageField("default icon", upload_to="type_icons/", blank=True)
 
     class Meta:
         ordering = ["name"]
@@ -58,6 +62,8 @@ class Entry(models.Model):
     summary = models.CharField(max_length=300)
     body = models.TextField(blank=True)
     infobox = models.TextField(blank=True)
+    # Replaced files are kept, because older revisions still refer to them.
+    image = UploadedImageField(upload_to="entries/%Y/%m/", blank=True)
 
     # In-universe creators: linked member accounts and/or free text.
     creators = models.ManyToManyField(
@@ -117,6 +123,7 @@ class Entry(models.Model):
             summary=self.summary,
             body=self.body,
             infobox=self.infobox,
+            image=self.image.name,  # A reference to the stored file, not a copy.
             other_creators=self.other_creators,
         )
         revision.creators.set(self.creators.all())
@@ -157,6 +164,8 @@ class Revision(models.Model):
     summary = models.CharField(max_length=300)
     body = models.TextField(blank=True)
     infobox = models.TextField(blank=True)
+    # A reference to the image file the entry had at this revision (the file is not copied).
+    image = UploadedImageField(upload_to="entries/%Y/%m/", blank=True)
     creators = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="+")
     other_creators = models.CharField("other creators", max_length=200, blank=True)
     authors = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="+")

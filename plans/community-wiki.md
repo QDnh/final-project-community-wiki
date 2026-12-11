@@ -184,7 +184,7 @@ The edit form carries the revision number it started from in a hidden field. If 
 
 ### What to build
 
-The poster or an Archivist can delete an entry after a confirmation step. Deleting only sets the soft-delete timestamp and user, and the entry disappears from pages and lists. In the admin, the superuser can filter deleted entries and restore them or delete them permanently, which also removes their stored image files. The admin also lists an entry's revisions and can restore one, which writes a new revision.
+The poster or an Archivist can delete an entry after a confirmation step. Deleting only sets the soft-delete timestamp and user, and the entry disappears from pages and lists. In the admin, the superuser can filter deleted entries and restore them or delete them permanently, which also removes their stored image files. The admin also lists an entry's revisions and can restore one, which writes a new revision. Deleting revisions in the admin also removes image files that nothing else references any more.
 
 ### Acceptance criteria
 
@@ -193,6 +193,7 @@ The poster or an Archivist can delete an entry after a confirmation step. Deleti
 - [ ] Admin actions restore deleted entries and permanently delete them, removing their image files.
 - [ ] Restoring a revision in the admin writes a new revision with that content, including its image and authors.
 - [ ] The superuser can delete a single revision in the admin (failsafe for data that must be removed).
+- [ ] Deleting revisions (one at a time or in bulk) removes each image file that no other revision or entry still references; a file still in use is kept.
 - [ ] Tests cover soft delete visibility, the admin actions and revision restore.
 
 ---

@@ -3,7 +3,7 @@
 {% block content %}
   <h1 class="text-3xl font-bold mb-6">New entry</h1>
   {{ infobox_templates|json_script:"infobox-templates" }}
-  <form method="post" novalidate class="card bg-base-200" data-infobox-prefill>
+  <form method="post" enctype="multipart/form-data" novalidate class="card bg-base-200" data-infobox-prefill>
     <div class="card-body">
       {% csrf_token %}
       {% include "form_errors.html" %}
