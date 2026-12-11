@@ -15,6 +15,7 @@ A private, invite-only Django wiki where a community of writers documents one sh
 - Tests: `uv run pytest`. The full suite takes several minutes, so while working run only the affected files (`uv run pytest path/to/test_file.py`), and run the full suite once, at the end of a phase or before committing.
 - Lint and format: `uv run ruff check .` and `uv run ruff format .`
 - Copy `.env.example` to `.env` before first run.
+- `python` is not on PATH; use `uv run python`.
 
 ## Architecture decisions (from the PRD)
 
@@ -30,14 +31,14 @@ A private, invite-only Django wiki where a community of writers documents one sh
 
 - Permission helpers live in `accounts/permissions.py`; templates use them through the `permissions` tag library (`{% load permissions %}`).
 - Views require a minimum tier through `TierRequiredMixin` (`accounts/mixins.py`) and its `required_tier`; it sends Travelers to the pending page and raises a 403 whose message names the needed tier.
-- `Entry.objects` hides soft-deleted entries; use `Entry.all_objects` only in the admin and for ownership checks.
+- `Entry.objects` hides soft-deleted entries; use `Entry.all_objects` only in the admin and for ownership checks. Soft-delete and undo through `Entry.soft_delete(user)` and `Entry.restore()`.
 - Every entry save or author change (app or admin) calls `Entry.save_revision(editor)` after the creators and authors are saved, in the same transaction; it is the only place revisions are written.
 - Actions that change accounts go through `accounts/services.py`, which checks permission and writes the audit record.
 - Feedback uses Django `messages`; `HtmxMessagesMiddleware` turns them into toasts on HTMX responses too, so views never build toasts themselves.
 - User-written Markdown (entry bodies, infobox values) is rendered only through `wiki/rendering.py`, which sanitizes with nh3; templates use `|safe` only on its output.
 - Forms show errors inline under each field plus a summary alert from `templates/form_errors.html` at the top.
 - HTMX views check the `HX-Request` header and return a partial template; HTMX is a pinned local copy in `assets/js/`, not a CDN.
-- Image fields use `UploadedImageField` (`wiki/images.py`), which accepts only real JPG, PNG, WebP and GIF files up to `MAX_IMAGE_SIZE`. Replaced or cleared image files are never deleted, because revisions reference them; files are removed only by the superuser's permanent deletes.
+- Image fields use `UploadedImageField` (`wiki/images.py`), which accepts only real JPG, PNG, WebP and GIF files up to `MAX_IMAGE_SIZE`. Replaced or cleared image files are never deleted, because revisions reference them; files are removed only by the superuser's permanent deletes, through `delete_unused_image_files` (`wiki/models.py`). It runs after the database change is committed and keeps any file an entry or revision still uses.
 - Tests build data with the plain helpers in the root `conftest.py` (`make_user`, `make_entry_type`, `make_entry`, `make_image`), not factory libraries. Uploads go to a temporary `MEDIA_ROOT` in every test.
 
 ## References

@@ -303,6 +303,7 @@ The community needs one private place where verified members can read the canon 
 ### Soft delete
 - Deleting an entry in the app (by its poster or an Archivist) only sets the soft-delete timestamp and user, after a confirmation step.
 - In the admin site the superuser can filter deleted entries and use actions to restore them or permanently delete them.
+- Only entries that were already soft-deleted can be permanently deleted, so a permanent delete always takes two steps: delete in the app first, then remove for good in the admin. Live entries have no Delete button in the admin, and the bulk permanent-delete action skips them with a warning.
 
 ### Markdown and infobox rendering
 - The body is rendered with a CommonMark Markdown library with single line breaks kept, then sanitized with nh3.
