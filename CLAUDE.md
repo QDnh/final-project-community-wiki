@@ -40,6 +40,7 @@ A private, invite-only Django wiki where a community of writers documents one sh
 - HTMX views check the `HX-Request` header and return a partial template; views that push URLs (`hx-push-url`) return the full page for `HX-History-Restore-Request` and add `Vary: HX-Request`. HTMX is a pinned local copy in `assets/js/`, not a CDN.
 - The browse and search page (`wiki.views.EntryListView`) is the site root, URL name `home`; "Browse" links and redirects after deleting use it.
 - Image fields use `UploadedImageField` (`wiki/images.py`), which accepts only real JPG, PNG, WebP and GIF files up to `MAX_IMAGE_SIZE`. Replaced or cleared image files are never deleted, because revisions reference them; files are removed only by the superuser's permanent deletes, through `delete_unused_image_files` (`wiki/models.py`). It runs after the database change is committed and keeps any file an entry or revision still uses.
+- A custom admin action that replaces Django's bulk delete must be registered under the name `delete_selected` (copy the action with `dataclasses.replace`, as `EntryAdmin.get_actions` does): Django's confirmation page always posts that name back. Admin action tests should submit the action name the confirmation page actually contains.
 - Tests build data with the plain helpers in the root `conftest.py` (`make_user`, `make_entry_type`, `make_entry`, `make_image`), not factory libraries. Uploads go to a temporary `MEDIA_ROOT` in every test.
 
 ## References
