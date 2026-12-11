@@ -28,6 +28,41 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-11 — Phase 14 (demo seed command) implemented
+
+### Prompts
+1. `/implement @prd/community-wiki.md @plans\community-wiki.md Implement Phase 14.`
+2. (Answered: "Skip TDD (Recommended)".)
+3. (Pasted a traceback from running `seed_demo`:
+   `EntryType.DoesNotExist: EntryType matching query does not exist.`)
+4. "Which command after DEBUG=False?"
+5. "Looks like everything works."
+6. (Answered: append PROMPTS.md "Yes", and commit and push "Yes".)
+
+### Summary
+- **Outcome:** Added the `seed_demo` management command
+  (`wiki/management/commands/seed_demo.py`). It refuses to run with `DEBUG`
+  off or when the demo accounts already exist. In one transaction it creates
+  one account per tier (password `demo-password-123`), a second Scribe, and a
+  Scribe who is deleted at the end to show "(former member)". It also creates
+  15 live entries and one soft-deleted entry. Together they include same-name
+  variants, authors, linked and free-text creators, infoboxes, Markdown bodies
+  with cross-links, and 2–4 backdated revisions per live entry. Added 7 tests
+  in `wiki/tests/test_seed_demo.py` and a "Demo data" section in the README.
+  The full suite (342 tests) and Ruff passed before the follow-up fix; the
+  seed tests and Ruff passed after it.
+- **Deviations:** None; the recommendation to skip TDD was accepted. Asked a
+  follow-up question about which command to run for the `DEBUG=False` check
+  (the same `seed_demo` command).
+- **Sideways:** The first real run failed because the suggested `manage.py
+  flush` also empties the four starting entry types, which the data migration
+  had created, and migrations don't run again. The tests missed it because the
+  test database keeps the migration's types. Fixed by having the command
+  recreate any missing starting types from the migration's list, with a test
+  that deletes every type first. The flush also removed the user's superuser,
+  so it had to be created again. Line-length lint errors in the sample text
+  were handled with a file-level `noqa: E501` instead of splitting the prose.
+
 ## 2026-12-11 — Phase 13 (account soft delete and former members) implemented
 
 ### Prompts
