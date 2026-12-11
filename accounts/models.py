@@ -38,6 +38,12 @@ class User(AbstractUser):
 
     email = models.EmailField("email address", unique=True)
     tier = models.IntegerField(choices=Tier.choices, default=Tier.PENDING)
+    # Soft delete: the account is also deactivated, so it can't sign in. The record (and
+    # so its email and username) is kept until the superuser deletes it permanently.
+    deleted_at = models.DateTimeField(null=True, blank=True)
+    deleted_by = models.ForeignKey(
+        "self", on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["username"]

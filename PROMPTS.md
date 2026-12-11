@@ -28,6 +28,43 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-11 — Phase 13 (account soft delete and former members) implemented
+
+### Prompts
+1. `/implement @prd/community-wiki.md @plans\community-wiki.md Implement Phase 13.`
+2. (Answered: "Yes, TDD (Recommended)".)
+3. "go ahead"
+4. "In /admin/, it says cannot delete, but it only says entry. It doesn't say
+   which entries."
+5. "continue"
+6. (Answered: append PROMPTS.md "Yes", and commit and push with the title
+   "Implemented Phase 13".)
+
+### Summary
+- **Outcome:** Added soft delete for accounts: `deleted_at`/`deleted_by` on the
+  user (migration 0003), the `can_delete_user` helper, `delete_user` and
+  `restore_user` services that write audit records, and a confirmed HTMX
+  Delete button on non-Archivist rows of the Members page. The admin gained a
+  "deleted" filter and a superuser-only restore action, and only the superuser
+  can delete permanently. A shared `templates/user_name.html` snippet marks
+  deleted members "(former member)" on entry pages and the manage-authors page.
+  Taken usernames now say "already in use". TDD covered three behaviors
+  (`can_delete_user`, `delete_user`, admin restore); all three implemented the
+  behavior. The full suite (335 tests) and Ruff passed before the follow-up fix.
+- **Deviations:** None; the TDD recommendation was accepted. Flagged for the
+  user: result cards show no member names, so nothing is marked there, and
+  accounts (unlike entries) can be permanently deleted without first being
+  deleted in the app.
+- **Sideways:** Exploring the code turned up a bug this phase would expose:
+  the creator picker left out inactive users, so editing an entry silently
+  dropped a deleted member's creator credit. The edit form now keeps current
+  creators. In manual testing, the user found that the admin's permanent-delete
+  page for a poster said only "no permission to delete: entry" without naming
+  the entries. Django checks delete permission before protection, and live
+  entries can't be deleted in the admin. Fixed by overriding
+  `get_deleted_objects` so the protected list (each entry by name) shows. The
+  original test had missed this because it used only a soft-deleted entry.
+
 ## 2026-12-11 — Phase 12 (account settings and password reset) implemented
 
 ### Prompts

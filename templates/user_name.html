@@ -1,0 +1,1 @@
+{# A member's public name. Deleted (inactive) accounts are marked "(former member)". Use: {% include "user_name.html" with person=some_user %} #}{{ person.username }}{% if not person.is_active %} <span class="text-base-content/50 text-xs" data-former-member>(former member)</span>{% endif %}

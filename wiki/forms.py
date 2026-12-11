@@ -1,4 +1,5 @@
 from django import forms
+from django.db.models import Q
 
 from accounts.models import Tier, User
 
@@ -75,11 +76,15 @@ class EntryForm(CreatorRequiredMixin, forms.ModelForm):
             f"Optional. A JPG, PNG, WebP or GIF up to {size_limit_text()}. "
             "Without one, the entry shows its type's icon."
         )
-        # Creators are picked from approved, active members.
-        self.fields["creators"].queryset = (
-            User.objects.filter(is_active=True)
-            .exclude(tier=Tier.PENDING, is_superuser=False)
-            .order_by("username")
+        # Creators are picked from approved, active members. When editing, the entry's
+        # current creators stay on the list even if their accounts were deleted since,
+        # so saving never drops their credit.
+        approved = Q(is_active=True) & ~Q(tier=Tier.PENDING, is_superuser=False)
+        current = Q(pk__in=self.instance.creators.all()) if self.instance.pk else Q(pk=None)
+        creators = self.fields["creators"]
+        creators.queryset = User.objects.filter(approved | current).order_by("username")
+        creators.label_from_instance = lambda member: (
+            member.username if member.is_active else f"{member} (former member)"
         )
         # DaisyUI styling for each widget.
         for field in self.fields.values():

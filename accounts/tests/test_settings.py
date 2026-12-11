@@ -91,7 +91,7 @@ def test_taken_username_gives_field_error(client, bob):
     response = save_settings(client, bob, username="alice")
 
     assert response.status_code == 200
-    assert "already exists" in response.content.decode()
+    assert "This username is already in use." in response.content.decode()
     bob.refresh_from_db()
     assert bob.username == "bob"
 

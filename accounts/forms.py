@@ -14,6 +14,8 @@ class SignUpForm(UserCreationForm):
             "email": "You will sign in with this. It is never shown publicly.",
             "username": "Your public name, shown wherever you are credited.",
         }
+        # Deleted accounts keep their username reserved; the message never says so.
+        error_messages = {"username": {"unique": "This username is already in use."}}
 
     def clean_email(self):
         email = self.cleaned_data["email"].lower()
@@ -45,6 +47,7 @@ class AccountSettingsForm(forms.ModelForm):
         model = User
         fields = ("username", "email")
         help_texts = SignUpForm.Meta.help_texts
+        error_messages = SignUpForm.Meta.error_messages
 
     def clean_email(self):
         email = self.cleaned_data["email"].lower()

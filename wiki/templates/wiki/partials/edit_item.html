@@ -1,4 +1,4 @@
 <li>
   <time datetime="{{ revision.created_at|date:'c' }}">{{ revision.created_at|date:"M j, Y, g:i a" }}</time>
-  by {% if revision.editor %}{{ revision.editor.username }}{% else %}<span class="opacity-70">an unknown member</span>{% endif %}
+  by {% if revision.editor %}{% include "user_name.html" with person=revision.editor %}{% else %}<span class="opacity-70">an unknown member</span>{% endif %}
 </li>

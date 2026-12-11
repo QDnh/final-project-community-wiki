@@ -10,7 +10,7 @@ from django.views.generic import CreateView, TemplateView, UpdateView, View
 from .forms import AccountSettingsForm, SignUpForm
 from .mixins import TierRequiredMixin
 from .models import Tier, User
-from .services import change_tier
+from .services import change_tier, delete_user
 
 
 class SignUpView(CreateView):
@@ -109,3 +109,23 @@ class UserTierView(TierRequiredMixin, View):
             "accounts/partials/user_tier_response.html",
             {"member": target, "tier_choices": Tier.choices},
         )
+
+
+class UserDeleteView(TierRequiredMixin, View):
+    """Soft-delete a member's account (POST only; the button asks for confirmation first).
+
+    The account is deactivated and hidden from the member list, but kept: only the
+    superuser can restore it or delete it for good, in the admin. HTMX requests get an
+    empty response, which removes the row, plus the updated pending badge.
+    """
+
+    required_tier = Tier.MODERATOR
+    http_method_names = ["post"]
+
+    def post(self, request, pk):
+        target = get_object_or_404(User, pk=pk, deleted_at__isnull=True)
+        delete_user(request.user, target)  # Raises PermissionDenied (403) if refused.
+        messages.success(request, f"{target.username}'s account was deleted.")
+        if request.headers.get("HX-Request") != "true":
+            return redirect("accounts:user_list")
+        return render(request, "accounts/partials/user_delete_response.html")

@@ -66,7 +66,7 @@
               {# The creator row always comes first, built from the creator fields. #}
               <tr class="bg-primary/5">
                 <th class="w-28 align-top">{{ creator_label }}</th>
-                <td>{% for creator in creators %}{{ creator.username }}{% if not forloop.last or entry.other_creators %}, {% endif %}{% endfor %}{{ entry.other_creators }}</td>
+                <td>{% for creator in creators %}{% include "user_name.html" with person=creator %}{% if not forloop.last or entry.other_creators %}, {% endif %}{% endfor %}{{ entry.other_creators }}</td>
               </tr>
               {# Values and notes are inline Markdown, already sanitized. Labels are escaped. #}
               {% for row in infobox_rows %}
@@ -110,8 +110,8 @@
     <div>
       <h2 class="font-semibold uppercase tracking-wide text-xs text-base-content/60 mb-1">Authors</h2>
       <ul class="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <li>{{ entry.poster.username }} <span class="badge badge-primary badge-xs">poster</span></li>
-        {% for author in authors %}<li>{{ author.username }}</li>{% endfor %}
+        <li>{% include "user_name.html" with person=entry.poster %} <span class="badge badge-primary badge-xs">poster</span></li>
+        {% for author in authors %}<li>{% include "user_name.html" with person=author %}</li>{% endfor %}
       </ul>
     </div>
   </footer>

@@ -8,6 +8,7 @@
   <td>{{ member.date_joined|date:"M j, Y" }}</td>
   <td><span class="badge badge-primary badge-outline">{{ member.effective_tier.label }}</span></td>
   <td>
+    <div class="flex flex-wrap items-center gap-2">
     {% if user|can_change_tier:member %}
       <form class="join" data-confirm-archivist="{{ member.username }}"
             method="post" action="{% url 'accounts:user_tier' member.pk %}"
@@ -21,8 +22,19 @@
         </select>
         <button type="submit" class="btn btn-sm join-item">Set tier</button>
       </form>
-    {% else %}
+    {% endif %}
+    {% if user|can_delete_user:member %}
+      <form method="post" action="{% url 'accounts:user_delete' member.pk %}"
+            hx-post="{% url 'accounts:user_delete' member.pk %}"
+            hx-target="#user-{{ member.pk }}" hx-swap="outerHTML"
+            hx-confirm="Delete {{ member.username }}'s account? They will no longer be able to sign in. Only the site owner can undo this.">
+        {% csrf_token %}
+        <button type="submit" class="btn btn-sm btn-ghost text-error">Delete</button>
+      </form>
+    {% endif %}
+    {% if not user|can_change_tier:member and not user|can_delete_user:member %}
       <span class="opacity-50 text-sm">No actions</span>
     {% endif %}
+    </div>
   </td>
 </tr>

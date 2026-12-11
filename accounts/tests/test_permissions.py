@@ -1,10 +1,12 @@
 import pytest
+from django.utils import timezone
 
 from accounts.models import Tier
 from accounts.permissions import (
     can_change_tier,
     can_create_entry,
     can_delete_entry,
+    can_delete_user,
     can_edit_entry,
     can_manage_authors,
 )
@@ -180,3 +182,62 @@ def test_superuser_can_delete_and_manage_authors_on_any_entry(check):
     superuser = make_user(tier=Tier.PENDING, is_superuser=True)
 
     assert check(superuser, make_entry()) is True
+
+
+# --- Deleting accounts -----------------------------------------------------------------
+
+# Only Archivists may delete accounts, and only non-Archivist ones, at any tier.
+USER_DELETE_RULES = [
+    (actor, target, actor == Tier.MODERATOR and target != Tier.MODERATOR)
+    for actor in Tier
+    for target in Tier
+]
+
+
+@pytest.mark.parametrize(("actor_tier", "target_tier", "allowed"), USER_DELETE_RULES)
+def test_can_delete_user_by_tier(actor_tier, target_tier, allowed):
+    actor = make_user(tier=actor_tier)
+    target = make_user(tier=target_tier)
+
+    assert can_delete_user(actor, target) is allowed
+
+
+def test_a_scribe_who_has_posted_can_still_be_deleted():
+    archivist = make_user(tier=Tier.MODERATOR)
+    entry = make_entry()
+
+    assert can_delete_user(archivist, entry.poster) is True
+
+
+@pytest.mark.parametrize("superuser", [False, True])
+def test_nobody_can_delete_their_own_account(superuser):
+    user = make_user(tier=Tier.MODERATOR, is_superuser=superuser, is_staff=superuser)
+
+    assert can_delete_user(user, user) is False
+
+
+def test_only_a_superuser_can_delete_an_archivist():
+    superuser = make_user(tier=Tier.MODERATOR, is_superuser=True, is_staff=True)
+    archivist = make_user(tier=Tier.MODERATOR)
+
+    assert can_delete_user(superuser, archivist) is True
+    assert can_delete_user(make_user(tier=Tier.MODERATOR), archivist) is False
+
+
+def test_a_superuser_counts_as_an_archivist_target():
+    superuser = make_user(tier=Tier.PENDING, is_superuser=True, is_staff=True)
+
+    assert can_delete_user(make_user(tier=Tier.MODERATOR), superuser) is False
+
+
+def test_an_inactive_archivist_cannot_delete_accounts():
+    archivist = make_user(tier=Tier.MODERATOR, is_active=False)
+
+    assert can_delete_user(archivist, make_user(tier=Tier.VIEWER)) is False
+
+
+def test_an_already_deleted_account_cannot_be_deleted_again():
+    archivist = make_user(tier=Tier.MODERATOR)
+    target = make_user(tier=Tier.VIEWER, is_active=False, deleted_at=timezone.now())
+
+    assert can_delete_user(archivist, target) is False

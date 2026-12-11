@@ -13,6 +13,11 @@ def can_change_tier(actor, target):
 
 
 @register.filter
+def can_delete_user(actor, target):
+    return permissions.can_delete_user(actor, target)
+
+
+@register.filter
 def can_create_entry(user):
     return permissions.can_create_entry(user)
 

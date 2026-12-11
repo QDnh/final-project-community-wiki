@@ -60,3 +60,19 @@ def can_manage_authors(user, entry):
     """True if `user` may add or remove `entry`'s authors: Archivists, or its poster
     (Scribe and above). Authors cannot change the authors list."""
     return _is_poster_or_archivist(user, entry)
+
+
+def can_delete_user(actor, target):
+    """True if `actor` may (soft-)delete `target`'s account.
+
+    Nobody can delete their own account. Archivists can delete any non-Archivist,
+    at any tier, whether or not it has posted. Only a superuser can delete an
+    Archivist. An account that is already deleted can't be deleted again.
+    """
+    if actor.pk == target.pk or target.deleted_at is not None:
+        return False
+    if not actor.has_tier(Tier.MODERATOR):
+        return False
+    if target.effective_tier == Tier.MODERATOR:
+        return actor.is_superuser
+    return True

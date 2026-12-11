@@ -52,4 +52,5 @@ urlpatterns = [
     path("settings/", views.AccountSettingsView.as_view(), name="settings"),
     path("users/", views.UserListView.as_view(), name="user_list"),
     path("users/<int:pk>/tier/", views.UserTierView.as_view(), name="user_tier"),
+    path("users/<int:pk>/delete/", views.UserDeleteView.as_view(), name="user_delete"),
 ]

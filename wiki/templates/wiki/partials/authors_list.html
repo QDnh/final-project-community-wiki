@@ -1,12 +1,12 @@
 {# The poster, then the authors, each with a Remove button. Replaced in place by HTMX. #}
 <ul id="authors-list" class="divide-y divide-base-300">
   <li class="py-2 flex items-center gap-2">
-    {{ entry.poster.username }} <span class="badge badge-primary badge-sm">poster</span>
+    {% include "user_name.html" with person=entry.poster %} <span class="badge badge-primary badge-sm">poster</span>
   </li>
   {% for author in entry.authors.all|dictsort:"username" %}
     <li class="py-2 flex items-center justify-between gap-2">
       <span>
-        {{ author.username }}
+        {% include "user_name.html" with person=author %}
         {% if not author.is_active or author.effective_tier < 2 %}
           <span class="badge badge-ghost badge-sm" title="Authors below Scribe tier cannot edit.">no edit rights</span>
         {% endif %}
