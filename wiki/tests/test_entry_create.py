@@ -212,3 +212,24 @@ def test_admin_refuses_an_entry_without_creators(admin_client):
 
     assert response.status_code == 200
     assert not Entry.objects.filter(name="Aria Vell").exists()
+
+
+# --- Infobox pre-fill and formatting help ---
+
+
+def test_type_suggested_labels_become_a_blank_infobox_template():
+    entry_type = EntryType(name="Faction", suggested_labels="Leader\n\n  Base  \n")
+
+    assert entry_type.infobox_template() == "Leader: \nBase: \n"
+
+
+def test_create_page_carries_infobox_templates_and_formatting_help(client):
+    client.force_login(make_user(tier=Tier.CONTRIBUTOR))
+    character = EntryType.objects.get(slug="character")
+
+    response = client.get(CREATE_URL)
+
+    assert response.context["infobox_templates"][str(character.pk)].startswith("Species: \n")
+    content = response.content.decode()
+    assert 'id="infobox-templates"' in content
+    assert "Formatting help" in content

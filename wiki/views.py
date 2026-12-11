@@ -7,7 +7,8 @@ from accounts.mixins import TierRequiredMixin
 from accounts.models import Tier
 
 from .forms import EntryForm
-from .models import Entry
+from .models import Entry, EntryType
+from .rendering import parse_infobox, render_body
 
 
 class EntryDetailView(TierRequiredMixin, DetailView):
@@ -21,7 +22,8 @@ class EntryDetailView(TierRequiredMixin, DetailView):
 
     def get_object(self, queryset=None):
         return get_object_or_404(
-            Entry.objects.select_related("entry_type", "poster"), pk=self.kwargs["pk"]
+            Entry.objects.select_related("entry_type", "poster").prefetch_related("creators"),
+            pk=self.kwargs["pk"],
         )
 
     def get(self, request, *args, **kwargs):
@@ -34,6 +36,15 @@ class EntryDetailView(TierRequiredMixin, DetailView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["canonical_url"] = self.request.build_absolute_uri(self.object.get_absolute_url())
+        body = render_body(self.object.body)
+        context["body_html"] = body.html
+        context["toc"] = body.toc
+        context["infobox_rows"] = parse_infobox(self.object.infobox)
+        # The infobox's first row: linked creators, then the free-text ones.
+        creators = list(self.object.creators.all())
+        count = len(creators) + bool(self.object.other_creators)
+        context["creators"] = creators
+        context["creator_label"] = "Creators" if count > 1 else "Creator"
         return context
 
 
@@ -44,6 +55,15 @@ class EntryCreateView(TierRequiredMixin, CreateView):
     model = Entry
     form_class = EntryForm
     template_name = "wiki/entry_form.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        # Choosing a type pre-fills an empty infobox with its suggested labels (see app.js).
+        context["infobox_templates"] = {
+            str(entry_type.pk): entry_type.infobox_template()
+            for entry_type in EntryType.objects.all()
+        }
+        return context
 
     def form_valid(self, form):
         form.instance.poster = self.request.user

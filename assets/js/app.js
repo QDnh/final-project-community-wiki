@@ -1,4 +1,5 @@
-// Toasts, HTMX error messages, "Copy link" buttons and the Archivist-promotion confirmation.
+// Toasts, HTMX error messages, "Copy link" buttons, infobox pre-fill and the
+// Archivist-promotion confirmation.
 (function () {
   const TOAST_MS = 5000;
 
@@ -65,6 +66,21 @@
       .writeText(button.dataset.copyLink)
       .then(() => showToast("Link copied to the clipboard.", "success"))
       .catch(() => showToast("Could not copy the link. Copy it from the address bar.", "error"));
+  });
+
+  // Entry form: choosing a type pre-fills the infobox with that type's suggested labels,
+  // but only while the infobox is empty or still holds an untouched pre-fill.
+  document.addEventListener("change", (event) => {
+    const select = event.target;
+    if (select.name !== "entry_type" || !select.closest("[data-infobox-prefill]")) return;
+    const data = document.getElementById("infobox-templates");
+    const infobox = select.form.elements.namedItem("infobox");
+    if (!data || !infobox) return;
+    const templates = JSON.parse(data.textContent);
+    const untouched = infobox.value.trim() === "" || infobox.value === infobox.dataset.prefilled;
+    if (!untouched) return;
+    infobox.value = templates[select.value] || "";
+    infobox.dataset.prefilled = infobox.value;
   });
 
   // Promoting to Archivist can only be undone by the site owner, so ask first.

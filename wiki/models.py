@@ -27,6 +27,11 @@ class EntryType(models.Model):
             self.slug = self._unique_slug()
         super().save(*args, **kwargs)
 
+    def infobox_template(self):
+        """The suggested labels as blank "Label: " lines, to pre-fill a new entry's infobox."""
+        labels = [line.strip() for line in self.suggested_labels.splitlines() if line.strip()]
+        return "".join(f"{label}: \n" for label in labels)
+
     def _unique_slug(self):
         base = slugify(self.name) or "type"
         slug, n = base, 2

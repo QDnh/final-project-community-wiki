@@ -1,0 +1,21 @@
+{# Collapsible note under the body field: how this Markdown differs from Discord. #}
+<details class="collapse collapse-arrow bg-base-100 border border-base-300 mt-2 text-sm">
+  <summary class="collapse-title font-semibold">Formatting help</summary>
+  <div class="collapse-content space-y-3">
+    <p>The body uses Markdown, like Discord. A few things work differently here:</p>
+    <table class="table table-sm">
+      <thead><tr><th>You write</th><th>You get</th></tr></thead>
+      <tbody>
+        <tr><td><code>## Early life</code></td><td>A section heading. Headings build the Contents box at the top of the page.</td></tr>
+        <tr><td><code>### The storm</code></td><td>A smaller heading, indented in the Contents box.</td></tr>
+        <tr><td><code>**bold**</code> <code>*italic*</code> <code>~~strike~~</code></td><td>Bold and italic as on Discord. Strikethrough is <em>not</em> supported.</td></tr>
+        <tr><td><code>__text__</code></td><td><strong>Bold</strong>, not underline as on Discord.</td></tr>
+        <tr><td><code>||spoiler||</code> <code>-# subtext</code></td><td>Not supported: shown as typed.</td></tr>
+        <tr><td><code>[Aria Vell](/entries/12/aria-vell/)</code></td><td>A link. Use Copy link on another entry to get its address.</td></tr>
+        <tr><td><code>- item</code> or <code>1. item</code></td><td>A bulleted or numbered list.</td></tr>
+        <tr><td><code>&gt; quote</code></td><td>A quote block.</td></tr>
+      </tbody>
+    </table>
+    <p>Single line breaks are kept, as on Discord. Leave a blank line between paragraphs. HTML and scripts are removed when the entry is shown.</p>
+  </div>
+</details>

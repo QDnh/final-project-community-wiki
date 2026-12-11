@@ -2,7 +2,8 @@
 {% block title %}New entry{% endblock %}
 {% block content %}
   <h1 class="text-3xl font-bold mb-6">New entry</h1>
-  <form method="post" novalidate class="card bg-base-200">
+  {{ infobox_templates|json_script:"infobox-templates" }}
+  <form method="post" novalidate class="card bg-base-200" data-infobox-prefill>
     <div class="card-body">
       {% csrf_token %}
       {% include "form_errors.html" %}
@@ -14,6 +15,7 @@
           {{ field }}
           {% for error in field.errors %}<p class="text-error text-sm">{{ error }}</p>{% endfor %}
           {% if field.help_text %}<p class="label whitespace-normal">{{ field.help_text }}</p>{% endif %}
+          {% if field.name == "body" %}{% include "wiki/partials/formatting_help.html" %}{% endif %}
         </fieldset>
       {% endfor %}
       <p class="text-sm opacity-70 mt-2">Every entry needs a creator: a member, other creators, or both. You will be recorded as the poster.</p>

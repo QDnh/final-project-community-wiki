@@ -26,10 +26,23 @@
 
   <div class="grid gap-8 lg:grid-cols-[1fr_320px]">
     <article class="min-w-0">
-      {# Rendered as plain text until Markdown rendering arrives. #}
-      <div class="whitespace-pre-line leading-relaxed">{{ entry.body }}</div>
+      {% if toc %}
+        <nav class="card bg-base-200 card-sm inline-block mb-6" aria-label="Contents">
+          <div class="card-body">
+            <div class="font-semibold">Contents</div>
+            <ol class="text-sm">
+              {% for heading in toc %}
+                <li class="toc-level-{{ heading.level }}"><a class="link link-hover" href="#{{ heading.id }}">{{ heading.text }}</a></li>
+              {% endfor %}
+            </ol>
+          </div>
+        </nav>
+      {% endif %}
+      {# Rendered from Markdown and sanitized with nh3 in wiki/rendering.py. #}
+      <div class="entry-body">{{ body_html|safe }}</div>
     </article>
 
+    {# Sticky on wide screens, so the key facts stay in view while reading. #}
     <aside class="lg:sticky lg:top-6 self-start">
       <div class="card bg-base-100 border border-base-300 shadow-sm">
         <div class="aspect-[4/5] rounded-t-box bg-base-200 flex flex-col items-center justify-center gap-2 text-base-content/50">
@@ -38,9 +51,23 @@
         </div>
         <div class="card-body p-0">
           <div class="text-center font-bold py-2 bg-base-200">{{ entry.name }}</div>
-          {% if entry.infobox %}
-            <div class="whitespace-pre-line text-sm p-4">{{ entry.infobox }}</div>
-          {% endif %}
+          <table class="table table-sm infobox">
+            <tbody>
+              {# The creator row always comes first, built from the creator fields. #}
+              <tr class="bg-primary/5">
+                <th class="w-28 align-top">{{ creator_label }}</th>
+                <td>{% for creator in creators %}{{ creator.username }}{% if not forloop.last or entry.other_creators %}, {% endif %}{% endfor %}{{ entry.other_creators }}</td>
+              </tr>
+              {# Values and notes are inline Markdown, already sanitized. Labels are escaped. #}
+              {% for row in infobox_rows %}
+                {% if row.note %}
+                  <tr><td colspan="2" class="text-center italic text-base-content/70">{{ row.note|safe }}</td></tr>
+                {% else %}
+                  <tr><th class="w-28 align-top">{{ row.label }}</th><td>{{ row.value|safe }}</td></tr>
+                {% endif %}
+              {% endfor %}
+            </tbody>
+          </table>
         </div>
       </div>
     </aside>

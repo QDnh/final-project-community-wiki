@@ -35,8 +35,9 @@ class EntryForm(CreatorRequiredMixin, forms.ModelForm):
         }
         help_texts = {
             "summary": "One or two plain sentences shown under the name and on result cards.",
-            "body": "Markdown. Use # headings to build the table of contents.",
-            "infobox": "One fact per line, written as Label: value.",
+            "body": "Markdown. Use ## headings to build the table of contents.",
+            "infobox": "One fact per line, written as Label: value. Lines without a label "
+            "appear as notes; labels left empty are hidden. Values can contain links.",
             "creators": "Members who invented this part of the universe. "
             "Hold Ctrl (or Cmd) to pick more than one.",
             "other_creators": 'Creators who are not members, or "the community".',
