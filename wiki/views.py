@@ -6,7 +6,7 @@ from django.views.generic import CreateView, DetailView, UpdateView, View
 
 from accounts.mixins import TierRequiredMixin
 from accounts.models import Tier, User
-from accounts.permissions import can_edit_entry, can_manage_authors
+from accounts.permissions import can_delete_entry, can_edit_entry, can_manage_authors
 
 from .forms import EntryEditForm, EntryForm
 from .models import Entry, EntryType
@@ -135,6 +135,33 @@ class EntryUpdateView(TierRequiredMixin, EntryFormMixin, UpdateView):
         if "name" in form.changed_data:
             self.warn_about_same_name(self.object)
         return response
+
+
+class EntryDeleteView(TierRequiredMixin, DetailView):
+    """Delete an entry: its poster (Scribe and above) or any Archivist.
+
+    GET shows a confirmation page; POST soft-deletes. The entry is only hidden, so the
+    superuser can restore it in the admin.
+    """
+
+    required_tier = Tier.CONTRIBUTOR
+    model = Entry  # The default manager: an already-deleted entry gives a 404.
+    template_name = "wiki/entry_confirm_delete.html"
+    context_object_name = "entry"
+
+    def get_object(self, queryset=None):
+        entry = super().get_object(queryset)
+        if not can_delete_entry(self.request.user, entry):
+            raise PermissionDenied(
+                "Only this entry's poster (Scribe tier and above) and Archivists can delete it."
+            )
+        return entry
+
+    def post(self, request, *args, **kwargs):
+        entry = self.get_object()
+        entry.soft_delete(request.user)
+        messages.success(request, f'"{entry.name}" was deleted.')
+        return redirect("home")
 
 
 class ManageAuthorsMixin(TierRequiredMixin):

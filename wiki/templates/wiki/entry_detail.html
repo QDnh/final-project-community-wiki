@@ -29,6 +29,9 @@
         <a href="{% url 'wiki:entry_authors' entry.pk %}" class="btn btn-sm btn-ghost">👥 Manage authors</a>
       {% endif %}
       <button type="button" class="btn btn-sm btn-ghost" data-copy-link="{{ canonical_url }}">🔗 Copy link</button>
+      {% if user|can_delete_entry:entry %}
+        <a href="{% url 'wiki:entry_delete' entry.pk %}" class="btn btn-sm btn-error btn-outline">🗑 Delete</a>
+      {% endif %}
     </div>
   </div>
 

@@ -1,5 +1,5 @@
 from django.conf import settings
-from django.db import models
+from django.db import models, transaction
 from django.urls import reverse
 from django.utils import timezone
 from django.utils.text import slugify
@@ -107,6 +107,18 @@ class Entry(models.Model):
     def get_absolute_url(self):
         return reverse("wiki:entry_detail", kwargs={"pk": self.pk, "slug": self.slug})
 
+    def soft_delete(self, user):
+        """Hide the entry from the app, recording who deleted it and when."""
+        self.deleted_at = timezone.now()
+        self.deleted_by = user
+        self.save(update_fields=["deleted_at", "deleted_by"])
+
+    def restore(self):
+        """Undo a soft delete."""
+        self.deleted_at = None
+        self.deleted_by = None
+        self.save(update_fields=["deleted_at", "deleted_by"])
+
     def current_revision_number(self):
         """The number of the newest revision, or 0 if there are none yet."""
         return self.revisions.aggregate(models.Max("number"))["number__max"] or 0
@@ -193,3 +205,50 @@ class Revision(models.Model):
 
     def __str__(self):
         return f"{self.name} (revision {self.number})"
+
+    def restore(self, editor):
+        """Put this revision's content back on the entry, saved as a new revision.
+
+        History is never rewritten: the restore is itself the newest revision.
+        """
+        entry = self.entry
+        with transaction.atomic():
+            entry.name = self.name
+            if self.entry_type_id:  # Kept as it is if the old type no longer exists.
+                entry.entry_type_id = self.entry_type_id
+            entry.summary = self.summary
+            entry.body = self.body
+            entry.infobox = self.infobox
+            entry.image = self.image.name  # The old file was kept, so this restores it.
+            entry.other_creators = self.other_creators
+            entry.save()
+            entry.creators.set(self.creators.all())
+            entry.authors.set(self.authors.exclude(pk=entry.poster_id))
+            return entry.save_revision(editor=editor)
+
+
+def delete_unused_image_files(names):
+    """Delete each stored image file that no entry or revision refers to any more.
+
+    Called after a permanent delete of entries or revisions. The files are removed only
+    once the database change is committed, so a rolled-back delete never loses a file.
+    """
+    names = {name for name in names if name}
+
+    def delete_files():
+        for name in names:
+            in_use = (
+                Entry.all_objects.filter(image=name).exists()
+                or Revision.objects.filter(image=name).exists()
+            )
+            if not in_use:
+                Entry._meta.get_field("image").storage.delete(name)
+
+    transaction.on_commit(delete_files)
+
+
+def image_files_of(entries):
+    """The names of every image file the given entries and their revisions use."""
+    return set(
+        Entry.all_objects.filter(pk__in=[e.pk for e in entries]).values_list("image", flat=True)
+    ) | set(Revision.objects.filter(entry__in=entries).values_list("image", flat=True))

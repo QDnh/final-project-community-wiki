@@ -28,6 +28,35 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Phase 9 (entry soft delete and admin recovery) implemented
+
+### Prompts
+1. `/implement @prd/community-wiki.md @plans\community-wiki.md Implement Phase 9.`
+2. (Answered two questions: "Use TDD (Recommended)", and for which entries the superuser can
+   permanently delete, "Deleted only (Recommended)".)
+3. "Approved, speed through them."
+4. "1. Old URL shows non-stylized 404. I think everything else is good."
+5. "Yes to both, title "Implemented Phase 9"" (Append PROMPTS.md, and commit and push.)
+
+### Summary
+- **Outcome:** The poster (Scribe and above) or an Archivist can delete an entry from a new
+  Delete button and confirmation page; `Entry.soft_delete` records who and when, and the entry
+  then returns 404 everywhere. In the admin, entries have a "Deleted" filter, a superuser-only
+  restore action and a "Permanently delete selected deleted entries" action; live entries can't
+  be permanently deleted (two-step rule). Each entry's admin page links to its revisions. A new
+  read-only Revision admin can restore exactly one revision (`Revision.restore`, which writes a
+  new revision with its content, image, creators and authors) and lets the superuser delete
+  revisions. Permanent deletes of entries or revisions remove, after commit, only image files
+  no entry or revision still uses. Three behaviors were built test-first (soft delete hides the
+  entry, permanent delete removes only unused images, revision restore writes a new revision).
+- **Deviations:** None from recommendations. The user asked about the unstyled 404 during
+  manual checks; it was Django's DEBUG-mode page, and the themed 404 shows only with DEBUG off.
+- **Sideways:** A revision inline on the entry admin broke creating entries in the admin (the
+  form then required inline management data); replaced with a read-only list of links. Django
+  6.1 warned about the old `get_actions` signature and needed an `index` field in action-test
+  POSTs. A scripted template edit silently failed because Python's default Windows encoding
+  (cp1252) didn't match the emoji; a failing test caught it and it was redone as UTF-8.
+
 ## 2026-12-10 — Phase 8 (edit conflicts and the duplicate-name warning) implemented
 
 ### Prompts
