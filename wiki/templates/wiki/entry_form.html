@@ -7,7 +7,11 @@
     <div class="card-body">
       {% csrf_token %}
       {% include "form_errors.html" %}
-      {% for field in form %}
+      {% if form.conflict_editors %}
+        <p class="mb-4"><a href="{{ object.get_absolute_url }}" target="_blank" rel="noopener" class="link link-primary">Open the latest version in a new tab</a></p>
+      {% endif %}
+      {% for field in form.hidden_fields %}{{ field }}{% endfor %}
+      {% for field in form.visible_fields %}
         <fieldset class="fieldset">
           <label class="fieldset-legend" for="{{ field.id_for_label }}">
             {{ field.label }}{% if field.field.required %} <span class="text-error">*</span>{% endif %}

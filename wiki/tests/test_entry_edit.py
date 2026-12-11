@@ -22,6 +22,7 @@ def form_data(entry, **overrides):
         "infobox": entry.infobox,
         "creators": [c.pk for c in entry.creators.all()],
         "other_creators": entry.other_creators,
+        "base_revision": entry.current_revision_number(),  # Up to date: no conflict.
     }
     data.update(overrides)
     return data

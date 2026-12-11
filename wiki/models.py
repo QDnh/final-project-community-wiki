@@ -107,16 +107,19 @@ class Entry(models.Model):
     def get_absolute_url(self):
         return reverse("wiki:entry_detail", kwargs={"pk": self.pk, "slug": self.slug})
 
+    def current_revision_number(self):
+        """The number of the newest revision, or 0 if there are none yet."""
+        return self.revisions.aggregate(models.Max("number"))["number__max"] or 0
+
     def save_revision(self, editor):
         """Store a full copy of the current content as the next revision.
 
         Call after the entry and its creators and authors lists are saved. Also sets the
         last-updated timestamp, which "sort by date edited" uses.
         """
-        last = self.revisions.aggregate(models.Max("number"))["number__max"] or 0
         revision = Revision.objects.create(
             entry=self,
-            number=last + 1,
+            number=self.current_revision_number() + 1,
             editor=editor,
             name=self.name,
             entry_type=self.entry_type,

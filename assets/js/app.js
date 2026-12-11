@@ -7,12 +7,15 @@
     return document.getElementById("toasts");
   }
 
-  // Each toast closes on click or after a few seconds.
+  // Each toast closes on click. Success and info toasts also close after a few
+  // seconds; warnings and errors stay until clicked, so there is time to read them.
   function arm(toast) {
     if (toast.dataset.armed) return;
     toast.dataset.armed = "1";
+    toast.title = "Click to close";
     toast.addEventListener("click", () => toast.remove());
-    setTimeout(() => toast.remove(), TOAST_MS);
+    const stays = toast.matches(".alert-warning, .alert-error");
+    if (!stays) setTimeout(() => toast.remove(), TOAST_MS);
   }
 
   function armAll() {

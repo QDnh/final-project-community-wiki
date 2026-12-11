@@ -97,6 +97,43 @@ class EntryForm(CreatorRequiredMixin, forms.ModelForm):
                     widget.attrs["class"] += " input-error"
 
 
+class EntryEditForm(EntryForm):
+    """The edit form. It remembers which revision the user started from, so a save
+    made after someone else's is refused instead of silently overwriting it."""
+
+    base_revision = forms.IntegerField(widget=forms.HiddenInput, required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["base_revision"].initial = self.instance.current_revision_number()
+        self.conflict_editors = []
+
+    def clean(self):
+        cleaned_data = super().clean()
+        # A missing number counts as 0, so a doubtful save is refused rather than kept.
+        base = cleaned_data.get("base_revision") or 0
+        current = self.instance.current_revision_number()
+        if base < current:
+            newer = self.instance.revisions.filter(number__gt=base).select_related("editor")
+            names = []
+            for revision in newer.order_by("number"):
+                name = revision.editor.username if revision.editor else "someone"
+                if name not in names:
+                    names.append(name)
+            self.conflict_editors = names
+            self.add_error(
+                None,
+                f"{' and '.join(names)} saved this entry while you were editing, so your "
+                "changes were not saved. Your text is kept below. Open the latest version, "
+                "copy its changes into your text where needed, then save again.",
+            )
+            # The form now counts as based on the latest revision, so the merged text can be
+            # saved from it. Bound data can't be changed in place, so it is copied.
+            self.data = self.data.copy()
+            self.data[self.add_prefix("base_revision")] = current
+        return cleaned_data
+
+
 class EntryAdminForm(CreatorRequiredMixin, forms.ModelForm):
     """The admin's entry form, with the same creator rule as the app."""
 

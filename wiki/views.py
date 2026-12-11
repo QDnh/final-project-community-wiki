@@ -8,7 +8,7 @@ from accounts.mixins import TierRequiredMixin
 from accounts.models import Tier, User
 from accounts.permissions import can_edit_entry, can_manage_authors
 
-from .forms import EntryForm
+from .forms import EntryEditForm, EntryForm
 from .models import Entry, EntryType
 from .rendering import parse_infobox, render_body
 
@@ -72,6 +72,24 @@ class EntryFormMixin:
         }
         return context
 
+    def warn_about_same_name(self, entry):
+        """A soft warning when other entries share this name. Never blocks the save:
+        variants of a character may share a name."""
+        others = (
+            Entry.objects.filter(name__iexact=entry.name)
+            .exclude(pk=entry.pk)
+            .select_related("entry_type", "poster")
+        )
+        if others:
+            described = "; ".join(
+                f"a {other.entry_type} posted by {other.poster.username}" for other in others
+            )
+            messages.warning(
+                self.request,
+                f'Another entry is also named "{entry.name}" ({described}). '
+                'You can add a parenthetical to tell them apart, such as "(Shadow Realm)".',
+            )
+
 
 class EntryCreateView(TierRequiredMixin, EntryFormMixin, CreateView):
     """Create a new entry. The current user becomes its poster."""
@@ -86,6 +104,7 @@ class EntryCreateView(TierRequiredMixin, EntryFormMixin, CreateView):
             response = super().form_valid(form)
             self.object.save_revision(editor=self.request.user)
         messages.success(self.request, "Entry saved.")
+        self.warn_about_same_name(self.object)
         return response
 
 
@@ -94,6 +113,7 @@ class EntryUpdateView(TierRequiredMixin, EntryFormMixin, UpdateView):
 
     required_tier = Tier.CONTRIBUTOR
     model = Entry  # The default manager: soft-deleted entries give a 404.
+    form_class = EntryEditForm  # Refuses saves based on an outdated revision.
 
     def get_object(self, queryset=None):
         entry = super().get_object(queryset)
@@ -111,6 +131,9 @@ class EntryUpdateView(TierRequiredMixin, EntryFormMixin, UpdateView):
             response = super().form_valid(form)
             self.object.save_revision(editor=self.request.user)
         messages.success(self.request, "Entry saved.")
+        # Only warn when the name changed, so saving an existing variant stays quiet.
+        if "name" in form.changed_data:
+            self.warn_about_same_name(self.object)
         return response
 
 

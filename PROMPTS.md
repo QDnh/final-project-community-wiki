@@ -28,6 +28,50 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Phase 8 (edit conflicts and the duplicate-name warning) implemented
+
+### Prompts
+1. `/implement @prd/community-wiki.md @plans\community-wiki.md Implement Phase 8.`
+2. (Answered two questions: "Use TDD (Recommended)", and for saving again after a conflict,
+   "Allow it (Recommended)".)
+3. "Approved, speed through them."
+4. "First, what was the verdict for the three behavior tests?"
+5. "No, just give the verdict after all three are finished from now on. Only pause if one
+   doesn't implement behavior and only passes the test."
+6. "The toast for the paranthetical hint disappears too quickly to read. Other than that, looks
+   good."
+7. "How hard would it be to move the toasts to the left side of the screen, so they don't cover
+   the nav bar on the right?"
+8. "Go with bottom-right. I'll see if I like it."
+9. "Much better. It doesn't get in the way anymore."
+10. "Yes to both, title "Implemented Phase 8"" (Append PROMPTS.md, and commit and push.)
+
+### Summary
+- **Outcome:** A new `EntryEditForm` carries the revision number the editor started from in a
+  hidden `base_revision` field. If the entry has a newer revision on save, the save is refused,
+  no revision is written, the user's text is kept, and an error names who saved in the
+  meantime, with a link to open the latest version in a new tab. The returned form counts as
+  based on the latest revision, so the merged text can be saved from it. A missing number
+  counts as 0, so a doubtful save is refused. `Entry.current_revision_number()` was added and
+  is also used by `save_revision`. Saving an entry whose name matches another (case-insensitive,
+  deleted entries ignored) succeeds and shows a warning toast naming the other entry's type and
+  poster; on edit it appears only when the name changed. Warning and error toasts now stay
+  until clicked, and all toasts moved to the bottom-right corner. Three behaviors were built
+  test-first (stale save refused, re-save after a conflict, non-blocking same-name warning).
+  213 tests pass, Ruff is clean.
+- **Deviations:** No recommendations were overridden. The user asked for the TDD verdicts after
+  the agent skipped the per-behavior pause, then changed the TDD pacing: give all verdicts
+  together at the end, and pause only if a test passes without implementing the behavior. After
+  manual testing the user asked for the same-name toast to stay longer and for the toasts to
+  move off the navbar; the agent recommended bottom-right over top-left, and the user chose it.
+- **Sideways:** The behavior 2 test passed on its first run, because its code was written with
+  behavior 1; the agent removed that line briefly to confirm the test then failed, and restored
+  it. The existing edit-test helper had to send the current revision number, since saves
+  without one are now refused. The agent skipped the per-behavior verdict pause that the saved
+  TDD pacing preference asked for. `python` is not on the PATH again (fixed with
+  `uv run python`), and the wiki test run timed out in the foreground and was run in the
+  background.
+
 ## 2026-12-10 — Phase 7 (editing and author management) implemented
 
 ### Prompts

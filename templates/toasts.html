@@ -3,7 +3,7 @@ Toast container. On full pages it is rendered by base.html; for HTMX responses t
 HtmxMessagesMiddleware renders it with oob=True, so the toasts are appended to the
 container already on the page.
 {% endcomment %}
-<div id="toasts"{% if oob %} hx-swap-oob="beforeend"{% else %} class="toast toast-top toast-end z-50" aria-live="polite"{% endif %}>
+<div id="toasts"{% if oob %} hx-swap-oob="beforeend"{% else %} class="toast toast-bottom toast-end z-50" aria-live="polite"{% endif %}>
   {% for message in messages %}
     <div role="alert" data-toast class="alert cursor-pointer {% if message.level_tag == 'error' %}alert-error{% elif message.level_tag == 'warning' %}alert-warning{% elif message.level_tag == 'success' %}alert-success{% else %}alert-info{% endif %}">
       <span>{{ message }}</span>
