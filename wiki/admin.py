@@ -1,5 +1,6 @@
 from django.contrib import admin
 
+from .forms import EntryAdminForm
 from .models import Entry, EntryType
 
 
@@ -12,6 +13,7 @@ class EntryTypeAdmin(admin.ModelAdmin):
 
 @admin.register(Entry)
 class EntryAdmin(admin.ModelAdmin):
+    form = EntryAdminForm
     list_display = ("name", "entry_type", "poster", "created_at", "deleted_at")
     list_filter = ("entry_type",)
     search_fields = ("name", "summary")
@@ -40,3 +42,9 @@ class EntryAdmin(admin.ModelAdmin):
         if not change:
             obj.poster = request.user
         super().save_model(request, obj, form, change)
+
+    def save_related(self, request, form, formsets, change):
+        # Creators and authors are saved here, so the revision snapshot comes after them.
+        # The admin wraps the whole save in one transaction.
+        super().save_related(request, form, formsets, change)
+        form.instance.save_revision(editor=request.user)

@@ -294,6 +294,7 @@ The community needs one private place where verified members can read the canon 
   - a full copy of the content: name, type, summary, body, infobox, image reference, linked creators, free-text creators, and the authors list
 - The entry page's "edited" list comes from these revision records.
 - The admin site lets the superuser view revisions and restore one, which writes a new revision. Old revision content is not shown to regular users.
+- The superuser can also delete a revision in the admin site, as a failsafe for data that must be removed. The app itself only ever adds revisions.
 
 ### Edit conflicts
 - The edit form carries the revision number the user started from in a hidden field.

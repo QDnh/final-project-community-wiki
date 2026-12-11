@@ -96,7 +96,71 @@ class Entry(models.Model):
     def get_absolute_url(self):
         return reverse("wiki:entry_detail", kwargs={"pk": self.pk, "slug": self.slug})
 
+    def save_revision(self, editor):
+        """Store a full copy of the current content as the next revision.
+
+        Call after the entry and its creators and authors lists are saved. Also sets the
+        last-updated timestamp, which "sort by date edited" uses.
+        """
+        last = self.revisions.aggregate(models.Max("number"))["number__max"] or 0
+        revision = Revision.objects.create(
+            entry=self,
+            number=last + 1,
+            editor=editor,
+            name=self.name,
+            entry_type=self.entry_type,
+            summary=self.summary,
+            body=self.body,
+            infobox=self.infobox,
+            other_creators=self.other_creators,
+        )
+        revision.creators.set(self.creators.all())
+        revision.authors.set(self.authors.all())
+        self.updated_at = revision.created_at
+        Entry.all_objects.filter(pk=self.pk).update(updated_at=self.updated_at)
+        return revision
+
     @property
     def slug(self):
         """A cosmetic slug of the name. The ID alone identifies the entry."""
         return slugify(self.name) or "entry"
+
+
+class Revision(models.Model):
+    """A full copy of an entry's content, written on every create and edit.
+
+    Revisions are history: the app only adds them. The superuser can delete one in
+    the admin as a failsafe for data that must be removed.
+    """
+
+    entry = models.ForeignKey(Entry, on_delete=models.CASCADE, related_name="revisions")
+    number = models.PositiveIntegerField()
+    editor = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        related_name="revisions",
+    )
+    created_at = models.DateTimeField(default=timezone.now)
+
+    # The content snapshot.
+    name = models.CharField(max_length=150)
+    # SET_NULL so an old revision never blocks deleting a type that entries no longer use.
+    entry_type = models.ForeignKey(
+        EntryType, on_delete=models.SET_NULL, null=True, related_name="+", verbose_name="type"
+    )
+    summary = models.CharField(max_length=300)
+    body = models.TextField(blank=True)
+    infobox = models.TextField(blank=True)
+    creators = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="+")
+    other_creators = models.CharField("other creators", max_length=200, blank=True)
+    authors = models.ManyToManyField(settings.AUTH_USER_MODEL, blank=True, related_name="+")
+
+    class Meta:
+        ordering = ["-number"]
+        constraints = [
+            models.UniqueConstraint(fields=["entry", "number"], name="unique_revision_number")
+        ]
+
+    def __str__(self):
+        return f"{self.name} (revision {self.number})"

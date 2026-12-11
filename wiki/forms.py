@@ -1,0 +1,94 @@
+from django import forms
+
+from accounts.models import Tier, User
+
+from .models import Entry
+
+
+class CreatorRequiredMixin:
+    """Every entry needs attribution: a linked member, free text, or both.
+
+    Shared by the app's entry form and the admin's, so the rule holds everywhere.
+    The check lives in a form because a model cannot see its many-to-many fields
+    before it is saved.
+    """
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if not cleaned_data.get("creators") and not cleaned_data.get("other_creators"):
+            self.add_error(
+                "creators",
+                "Give at least one creator: pick a member here or fill in Other creators.",
+            )
+        return cleaned_data
+
+
+class EntryForm(CreatorRequiredMixin, forms.ModelForm):
+    """Create (and later edit) an entry. The poster is set by the view, never by the form."""
+
+    class Meta:
+        model = Entry
+        fields = ("name", "entry_type", "summary", "body", "infobox", "creators", "other_creators")
+        labels = {
+            "creators": "Creators (members)",
+            "other_creators": "Other creators",
+        }
+        help_texts = {
+            "summary": "One or two plain sentences shown under the name and on result cards.",
+            "body": "Markdown. Use # headings to build the table of contents.",
+            "infobox": "One fact per line, written as Label: value.",
+            "creators": "Members who invented this part of the universe. "
+            "Hold Ctrl (or Cmd) to pick more than one.",
+            "other_creators": 'Creators who are not members, or "the community".',
+        }
+        widgets = {
+            "summary": forms.Textarea(attrs={"rows": 2}),
+            "body": forms.Textarea(attrs={"rows": 14}),
+            "infobox": forms.Textarea(attrs={"rows": 5}),
+            "creators": forms.SelectMultiple(attrs={"size": 6}),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Creators are picked from approved, active members.
+        self.fields["creators"].queryset = (
+            User.objects.filter(is_active=True)
+            .exclude(tier=Tier.PENDING, is_superuser=False)
+            .order_by("username")
+        )
+        # DaisyUI styling for each widget.
+        for field in self.fields.values():
+            widget = field.widget
+            if isinstance(widget, forms.SelectMultiple | forms.Textarea):
+                css = "textarea w-full"
+            elif isinstance(widget, forms.Select):
+                css = "select w-full"
+            else:
+                css = "input w-full"
+            widget.attrs["class"] = css
+
+    def add_error(self, field, error):
+        # Fields with errors are also outlined in red.
+        super().add_error(field, error)
+        for name in self.errors:
+            if name in self.fields:
+                widget = self.fields[name].widget
+                if "input-error" not in widget.attrs["class"]:
+                    widget.attrs["class"] += " input-error"
+
+
+class EntryAdminForm(CreatorRequiredMixin, forms.ModelForm):
+    """The admin's entry form, with the same creator rule as the app."""
+
+    class Meta:
+        model = Entry
+        fields = (
+            "name",
+            "entry_type",
+            "summary",
+            "body",
+            "infobox",
+            "creators",
+            "other_creators",
+            "authors",
+        )

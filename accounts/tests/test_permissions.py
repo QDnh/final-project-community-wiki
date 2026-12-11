@@ -1,7 +1,7 @@
 import pytest
 
 from accounts.models import Tier
-from accounts.permissions import can_change_tier
+from accounts.permissions import can_change_tier, can_create_entry
 from conftest import make_user
 
 pytestmark = pytest.mark.django_db
@@ -56,3 +56,25 @@ def test_inactive_archivist_cannot_change_tiers():
     target = make_user(tier=Tier.PENDING)
 
     assert can_change_tier(archivist, target) is False
+
+
+# --- Creating entries ---
+
+
+@pytest.mark.parametrize("tier", list(Tier))
+def test_can_create_entry_needs_scribe_or_above(tier):
+    assert can_create_entry(make_user(tier=tier)) is (tier >= Tier.CONTRIBUTOR)
+
+
+def test_inactive_scribe_cannot_create_entries():
+    assert can_create_entry(make_user(tier=Tier.CONTRIBUTOR, is_active=False)) is False
+
+
+def test_superuser_can_create_entries_whatever_their_stored_tier():
+    assert can_create_entry(make_user(tier=Tier.PENDING, is_superuser=True)) is True
+
+
+def test_anonymous_user_cannot_create_entries():
+    from django.contrib.auth.models import AnonymousUser
+
+    assert can_create_entry(AnonymousUser()) is False

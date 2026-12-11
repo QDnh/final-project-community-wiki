@@ -192,6 +192,7 @@ The poster or an Archivist can delete an entry after a confirmation step. Deleti
 - [ ] A deleted entry's URL returns 404 and the entry no longer appears in lists.
 - [ ] Admin actions restore deleted entries and permanently delete them, removing their image files.
 - [ ] Restoring a revision in the admin writes a new revision with that content, including its image and authors.
+- [ ] The superuser can delete a single revision in the admin (failsafe for data that must be removed).
 - [ ] Tests cover soft delete visibility, the admin actions and revision restore.
 
 ---

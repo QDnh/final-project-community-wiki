@@ -10,3 +10,8 @@ register = template.Library()
 @register.filter
 def can_change_tier(actor, target):
     return permissions.can_change_tier(actor, target)
+
+
+@register.filter
+def can_create_entry(user):
+    return permissions.can_create_entry(user)

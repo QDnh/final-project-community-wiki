@@ -28,6 +28,41 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Phase 4 (creating entries, with revisions) implemented
+
+### Prompts
+1. `/implement @prd/community-wiki.md @plans\community-wiki.md Implement Phase 4.`
+2. (Answered the TDD question: "Yes, use TDD (Recommended)".)
+3. "Side question. Superuser can delete revisions, right?"
+4. "Since only superuser can access /admin/, we can probably allow deletion through there. A
+   failsafe for data that MUST be removed. I approve of the behavior tests. Speed through them.
+   Check they go red, make them green, and pause after each behavior to give me the verdict."
+5. "continue"
+6. "continue"
+7. "I think it works."
+8. (Answered the finish questions: append PROMPTS.md; commit and push as "Implemented Phase 4".)
+
+### Summary
+- **Outcome:** Added the Revision model (a full content copy, including the creators and authors
+  lists) and `Entry.save_revision()`, which numbers revisions and sets the last-updated time.
+  Scribes and above can create entries at `/entries/new/`. The poster is set from the logged-in
+  user, the entry and Revision 1 are saved in one transaction, and a successful save shows an
+  "Entry saved." toast. The at-least-one-creator rule is a form mixin shared by the app and admin
+  forms, with inline errors and a top-of-form summary (`templates/form_errors.html`). Admin saves
+  also write revisions. Added a `can_create_entry` helper and filter for a "+ New entry" navbar
+  button, and the footer's Created column. Three behaviors were built test-first (create-page
+  access by tier, poster + Revision 1 snapshot, the creator rule). 112 tests pass, Ruff is clean.
+- **Deviations:** The PRD only allowed the superuser to view and restore revisions. When asked,
+  the recommendation was to keep revisions read-only, but the user chose to let the superuser
+  delete revisions in the admin as a failsafe. This was recorded in the PRD and in Phase 9 of
+  the plan. The user also asked for TDD to run without stopping to approve each test, pausing
+  only for a verdict after each behavior.
+- **Sideways:** An inline `python` edit failed because only `uv run python` is available; it was
+  redone with the Edit tool. The creator-rule test first found its message 3 times instead of 2,
+  because a static hint under the form used the same words; the hint was reworded, and the test's
+  assertions were unchanged. Ruff flagged `fields = "__all__"` on the admin form, which was
+  replaced with an explicit list.
+
 ## 2026-12-10 — Phase 3 (entry types and the read-only entry page) implemented
 
 ### Prompts

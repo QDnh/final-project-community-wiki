@@ -19,3 +19,8 @@ def can_change_tier(actor, target):
     if target.effective_tier == Tier.MODERATOR:
         return actor.is_superuser
     return True
+
+
+def can_create_entry(user):
+    """True if `user` may create entries: Scribe and above."""
+    return user.is_authenticated and user.has_tier(Tier.CONTRIBUTOR)

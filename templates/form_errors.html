@@ -1,0 +1,12 @@
+{% comment %}Summary alert at the top of a form, listing every error. Fields also show their own errors inline.{% endcomment %}
+{% if form.errors %}
+  <div role="alert" class="alert alert-error mb-4 items-start">
+    <div>
+      <p class="font-semibold">Please fix the problems below before saving.</p>
+      <ul class="list-disc ml-5 text-sm mt-1">
+        {% for error in form.non_field_errors %}<li>{{ error }}</li>{% endfor %}
+        {% for field in form %}{% for error in field.errors %}<li><strong>{{ field.label }}:</strong> {{ error }}</li>{% endfor %}{% endfor %}
+      </ul>
+    </div>
+  </div>
+{% endif %}

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}New entry{% endblock %}
+{% block content %}
+  <h1 class="text-3xl font-bold mb-6">New entry</h1>
+  <form method="post" novalidate class="card bg-base-200">
+    <div class="card-body">
+      {% csrf_token %}
+      {% include "form_errors.html" %}
+      {% for field in form %}
+        <fieldset class="fieldset">
+          <label class="fieldset-legend" for="{{ field.id_for_label }}">
+            {{ field.label }}{% if field.field.required %} <span class="text-error">*</span>{% endif %}
+          </label>
+          {{ field }}
+          {% for error in field.errors %}<p class="text-error text-sm">{{ error }}</p>{% endfor %}
+          {% if field.help_text %}<p class="label whitespace-normal">{{ field.help_text }}</p>{% endif %}
+        </fieldset>
+      {% endfor %}
+      <p class="text-sm opacity-70 mt-2">Every entry needs a creator: a member, other creators, or both. You will be recorded as the poster.</p>
+      <div class="card-actions justify-end mt-4">
+        <a href="{% url 'home' %}" class="btn btn-ghost">Cancel</a>
+        <button type="submit" class="btn btn-primary">Save entry</button>
+      </div>
+    </div>
+  </form>
+{% endblock %}

@@ -45,4 +45,12 @@
       </div>
     </aside>
   </div>
+
+  {# Attribution footer. The Edited and Authors columns arrive with editing. #}
+  <footer class="mt-10 border-t border-base-300 pt-6 grid gap-6 sm:grid-cols-3 text-sm">
+    <div>
+      <h2 class="font-semibold uppercase tracking-wide text-xs text-base-content/60 mb-1">Created</h2>
+      <time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:"F j, Y" }}</time>
+    </div>
+  </footer>
 {% endblock %}
