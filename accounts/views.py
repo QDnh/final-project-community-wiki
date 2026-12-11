@@ -5,9 +5,9 @@ from django.db.models.functions import Lower
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse_lazy
-from django.views.generic import CreateView, TemplateView, View
+from django.views.generic import CreateView, TemplateView, UpdateView, View
 
-from .forms import SignUpForm
+from .forms import AccountSettingsForm, SignUpForm
 from .mixins import TierRequiredMixin
 from .models import Tier, User
 from .services import change_tier
@@ -40,6 +40,24 @@ class PendingView(LoginRequiredMixin, TemplateView):
         if request.user.is_authenticated and request.user.effective_tier != Tier.PENDING:
             return redirect("home")
         return super().dispatch(request, *args, **kwargs)
+
+
+class AccountSettingsView(LoginRequiredMixin, UpdateView):
+    """Change your own username and email. Any signed-in member, Travelers included."""
+
+    form_class = AccountSettingsForm
+    template_name = "accounts/settings.html"
+    success_url = reverse_lazy("accounts:settings")
+    # Not "user" (the default from the model name), which would hide the signed-in user.
+    context_object_name = "account"
+
+    def get_object(self, queryset=None):
+        # A fresh copy, so a rejected change never shows up on request.user (e.g. in the navbar).
+        return User.objects.get(pk=self.request.user.pk)
+
+    def form_valid(self, form):
+        messages.success(self.request, "Account settings saved.")
+        return super().form_valid(form)
 
 
 class UserListView(TierRequiredMixin, TemplateView):

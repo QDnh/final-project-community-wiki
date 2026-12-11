@@ -28,6 +28,31 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-11 — Phase 12 (account settings and password reset) implemented
+
+### Prompts
+1. `/implement @prd/community-wiki.md @plans\community-wiki.md Implement Phase 12.`
+2. (Answered: "Skip TDD (Recommended)".)
+3. "Looks good"
+4. (Answered: append PROMPTS.md "Yes", and commit and push with the title
+   "Implemented Phase 12".)
+
+### Summary
+- **Outcome:** Added an account settings page (`/accounts/settings/`) for
+  changing the username and email, where a new email requires the current
+  password and taken usernames/emails give clear field errors. Wired up
+  Django's password reset views under the `accounts:` namespace with themed
+  pages and a custom console email. The navbar's "Change password" link became
+  "Settings" and the login page gained "Forgot your password?". 15 new tests;
+  the full suite (285 tests) and Ruff pass.
+- **Deviations:** None; the TDD recommendation was accepted. Travelers were
+  allowed to reach the settings page (the plan says "any signed-in member"),
+  flagged to the user for review.
+- **Sideways:** A test caught that `UpdateView` put the edited account into the
+  template context as `user`, hiding the signed-in user, so the navbar showed a
+  rejected username after a failed save. Fixed by setting
+  `context_object_name = "account"`.
+
 ## 2026-12-11 — Phase 11 (in-app entry type management) implemented
 
 ### Prompts

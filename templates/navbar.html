@@ -11,7 +11,7 @@
       {% endif %}
       <span class="text-sm">{{ user.username }}</span>
       <span class="badge badge-primary badge-outline">{{ user.effective_tier.label }}</span>
-      <a href="{% url 'accounts:password_change' %}" class="btn btn-ghost btn-sm">Change password</a>
+      <a href="{% url 'accounts:settings' %}" class="btn btn-ghost btn-sm">Settings</a>
       <form method="post" action="{% url 'accounts:logout' %}">
         {% csrf_token %}
         <button type="submit" class="btn btn-ghost btn-sm">Log out</button>
