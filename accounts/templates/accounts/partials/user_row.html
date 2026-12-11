@@ -1,0 +1,28 @@
+{% load permissions %}
+<tr id="user-{{ member.pk }}">
+  <td>
+    {{ member.username }}
+    {% if member == user %}<span class="badge badge-ghost badge-sm">you</span>{% endif %}
+  </td>
+  <td class="opacity-70">{{ member.email }}</td>
+  <td>{{ member.date_joined|date:"M j, Y" }}</td>
+  <td><span class="badge badge-primary badge-outline">{{ member.effective_tier.label }}</span></td>
+  <td>
+    {% if user|can_change_tier:member %}
+      <form class="join" data-confirm-archivist="{{ member.username }}"
+            method="post" action="{% url 'accounts:user_tier' member.pk %}"
+            hx-post="{% url 'accounts:user_tier' member.pk %}"
+            hx-target="#user-{{ member.pk }}" hx-swap="outerHTML">
+        {% csrf_token %}
+        <select name="tier" class="select select-sm join-item w-32" aria-label="Tier for {{ member.username }}">
+          {% for value, label in tier_choices %}
+            <option value="{{ value }}"{% if value == member.tier %} selected{% endif %}>{{ label }}</option>
+          {% endfor %}
+        </select>
+        <button type="submit" class="btn btn-sm join-item">Set tier</button>
+      </form>
+    {% else %}
+      <span class="opacity-50 text-sm">No actions</span>
+    {% endif %}
+  </td>
+</tr>

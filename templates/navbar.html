@@ -4,6 +4,7 @@
   </div>
   <div class="flex-none flex items-center gap-2">
     {% if user.is_authenticated %}
+      {% if pending_count is not None %}{% include "accounts/partials/pending_badge.html" %}{% endif %}
       <span class="text-sm">{{ user.username }}</span>
       <span class="badge badge-primary badge-outline">{{ user.effective_tier.label }}</span>
       <a href="{% url 'accounts:password_change' %}" class="btn btn-ghost btn-sm">Change password</a>

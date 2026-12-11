@@ -22,4 +22,6 @@ urlpatterns = [
         name="password_change_done",
     ),
     path("pending/", views.PendingView.as_view(), name="pending"),
+    path("users/", views.UserListView.as_view(), name="user_list"),
+    path("users/<int:pk>/tier/", views.UserTierView.as_view(), name="user_tier"),
 ]

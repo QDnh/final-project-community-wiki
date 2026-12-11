@@ -28,6 +28,45 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Phase 2 (Archivist approval and tier management) implemented with TDD
+
+### Prompts
+1. `/implement @prd/community-wiki.md @plans\community-wiki.md Implement Phase 2.`
+2. (Answered the TDD question: "Yes, use TDD (Recommended)".)
+3. "yes, approved" (approved the three TDD behaviors)
+4. "yes, approved" (approved the `can_change_tier` test as the definition of correct)
+5. "For the next two, just speed through them. Check they go red, make them green, and pause after each behavior to give me the verdict."
+6. "yes, go ahead with behavior 3"
+7. "yes" (go ahead with the remaining tests, admin audit logging and Ruff)
+8. "A few issues. The counter is always 1 more than it should be. Having both a set tier and approve buttons seem redundant. One or the other."
+9. (Answered the tier-control question with "Other": "Set tier only is likely enough. We only needed to set the tier. That is approval.")
+10. "Looks better now."
+11. (Answered the finish questions: yes, append PROMPTS.md; yes, commit and push.)
+
+### Summary
+- **Outcome:**
+  - TDD covered three behaviors, each taken red then green:
+    1. The `can_change_tier` permission helper, tested as a full table of actor tier against target tier, plus self-changes, superusers and inactive users.
+    2. The `change_tier` service, which writes exactly one `AccountAuditLog` record per change and none when refused or when the tier doesn't change.
+    3. The HTMX tier endpoint, which returns the updated row plus an out-of-band toast.
+  - The rest was built normally:
+    - an Archivist-only Members page (pending Travelers listed first)
+    - a navbar pending-count badge that also updates live after a change
+    - `HtmxMessagesMiddleware`, toasts in `base.html`, and `assets/js/app.js` (auto-dismissing toasts, error toasts for HTMX response and send errors, and a confirm before promoting to Archivist)
+    - a pinned local copy of HTMX 2.0.4
+    - a read-only, filterable audit log in the admin, with admin tier edits audit-logged too
+  - 63 tests pass and Ruff is clean. The user checked the site in the browser.
+- **Deviations:**
+  - The user asked to speed through TDD behaviors 2 and 3, with only a verdict pause after each.
+  - The user rejected my recommendation to split controls by row (Approve buttons on pending rows, Set tier on member rows). They chose a single "Set tier" control, since setting the tier *is* approval. PRD story 17, a PRD implementation note and the Phase 2 plan text were reworded to match.
+- **Sideways:**
+  - The user found the navbar badge counting one too many. `createsuperuser` stored the Traveler default tier, and the count (unlike the Members page) didn't exclude superusers. I fixed it by adding a shared `pending_travelers()` query and making `create_superuser` default to the Archivist tier, with regression tests.
+  - A bare `python` call failed in Git Bash (no system Python); I re-ran it through `uv run python`.
+  - Choices I made that weren't in the PRD:
+    - Audit-log user links use `SET_NULL`, so permanent deletes stay possible.
+    - Setting an unchanged tier writes no record.
+    - An Archivist can't change a superuser's tier.
+
 ## 2026-12-10 — CLAUDE.md created and Phase 1 (setup, sign-up, pending page) implemented
 
 ### Prompts

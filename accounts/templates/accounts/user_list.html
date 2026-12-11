@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Members{% endblock %}
+{% block content %}
+  <h1 class="text-3xl font-bold mb-6">Members</h1>
+
+  <section class="mb-10">
+    <h2 class="text-xl font-semibold mb-3">Awaiting approval</h2>
+    {% if pending_users %}
+      {% include "accounts/partials/user_table.html" with users=pending_users %}
+    {% else %}
+      <p class="opacity-70">No Travelers are waiting for approval.</p>
+    {% endif %}
+  </section>
+
+  <section>
+    <h2 class="text-xl font-semibold mb-3">All members</h2>
+    {% include "accounts/partials/user_table.html" with users=members %}
+  </section>
+{% endblock %}

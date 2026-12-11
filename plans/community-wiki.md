@@ -50,12 +50,12 @@ Set up the uv project, the `config` settings package, `.env` loading, Ruff, pyte
 
 ### What to build
 
-Add the "can change tier" permission helper and an Archivist-only user management page listing pending Travelers and all members with their tiers. One-click HTMX buttons approve a Traveler as Reader or Scribe, and a control sets any allowed tier; each updates its row in place and shows a toast. The navbar shows Archivists a count of pending Travelers. Every tier change writes an audit record, which the superuser can browse (read-only, filterable) in the admin. Build the toast system, the HTMX message middleware, and the HTMX error-toast script here, since this is the first live action.
+Add the "can change tier" permission helper and an Archivist-only user management page listing pending Travelers and all members with their tiers. A single "Set tier" control per row (submitted with HTMX) approves Travelers and sets any allowed tier; it updates the row in place and shows a toast. The navbar shows Archivists a count of pending Travelers. Every tier change writes an audit record, which the superuser can browse (read-only, filterable) in the admin. Build the toast system, the HTMX message middleware, and the HTMX error-toast script here, since this is the first live action.
 
 ### Acceptance criteria
 
 - [ ] Nobody can change their own tier; Archivists can set any tier on non-Archivists (including promotion to Archivist); only a superuser can change an Archivist's tier.
-- [ ] Approve buttons update the row without a page reload and show a "UserA approved as Reader" toast.
+- [ ] Setting a Traveler's tier updates the row without a page reload and shows a "UserA approved as Reader" toast.
 - [ ] The navbar badge shows the number of pending Travelers to Archivists only.
 - [ ] Each successful tier change writes exactly one audit record with actor, target, time, and old and new tier; refused changes write none.
 - [ ] The audit log is read-only in the admin and filterable by actor, target and action.

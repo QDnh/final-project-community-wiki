@@ -1,0 +1,12 @@
+<div class="overflow-x-auto rounded-box border border-base-300">
+  <table class="table">
+    <thead>
+      <tr><th>Username</th><th>Email</th><th>Joined</th><th>Tier</th><th>Actions</th></tr>
+    </thead>
+    <tbody>
+      {% for member in users %}
+        {% include "accounts/partials/user_row.html" %}
+      {% endfor %}
+    </tbody>
+  </table>
+</div>

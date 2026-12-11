@@ -1,0 +1,4 @@
+<a id="pending-badge" href="{% url 'accounts:user_list' %}" class="btn btn-ghost btn-sm"{% if oob %} hx-swap-oob="true"{% endif %}>
+  Members
+  {% if pending_count %}<span class="badge badge-warning badge-sm" title="Travelers awaiting approval">{{ pending_count }}</span>{% endif %}
+</a>

@@ -23,6 +23,15 @@ class EmailUserManager(UserManager):
             raise ValueError("An email address is required.")
         return super()._create_user(username, email.lower(), password, **extra_fields)
 
+    def create_superuser(self, username, email=None, password=None, **extra_fields):
+        # Superusers already count as Archivists; store that tier too so it reads correctly.
+        extra_fields.setdefault("tier", Tier.MODERATOR)
+        return super().create_superuser(username, email, password, **extra_fields)
+
+    def pending_travelers(self):
+        """Active accounts waiting for approval. Superusers are never pending."""
+        return self.filter(tier=Tier.PENDING, is_active=True, is_superuser=False)
+
 
 class User(AbstractUser):
     """A member account. Members sign in with their email; the username is public."""
@@ -52,3 +61,31 @@ class User(AbstractUser):
 
     def __str__(self):
         return self.username
+
+
+class AccountAuditLog(models.Model):
+    """One record per tier change, account deletion or account restore."""
+
+    class Action(models.TextChoices):
+        TIER_CHANGED = "tier_changed", "Tier changed"
+        DELETED = "deleted", "Deleted"
+        RESTORED = "restored", "Restored"
+
+    action = models.CharField(max_length=20, choices=Action.choices)
+    # SET_NULL so the superuser can still permanently delete an account later.
+    target = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, related_name="audit_records"
+    )
+    actor = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, related_name="audit_actions"
+    )
+    timestamp = models.DateTimeField(auto_now_add=True)
+    old_tier = models.IntegerField(choices=Tier.choices, null=True, blank=True)
+    new_tier = models.IntegerField(choices=Tier.choices, null=True, blank=True)
+
+    class Meta:
+        ordering = ["-timestamp"]
+        verbose_name = "account audit record"
+
+    def __str__(self):
+        return f"{self.get_action_display()}: {self.target} by {self.actor}"

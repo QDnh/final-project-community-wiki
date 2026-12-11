@@ -51,7 +51,7 @@ The community needs one private place where verified members can read the canon 
 
 15. As an Archivist, I want to see a list of pending Travelers, so that I can verify new sign-ups.
 16. As an Archivist, I want a count badge in the navigation showing how many Travelers are waiting, so that I notice new sign-ups without checking manually.
-17. As an Archivist, I want one-click buttons to approve a Traveler as a Reader or as a Scribe, so that approving is fast and does not reload the page.
+17. As an Archivist, I want to approve a Traveler by setting their tier to Reader or Scribe from the user list, so that approving is fast and does not reload the page.
 18. As an Archivist, I want to leave a rejected account as a Traveler, so that it stays locked out without needing a separate "banned" state.
 19. As an Archivist, I want to set any member's tier (Traveler, Reader, Scribe or Archivist) as long as they are not an Archivist, so that I can manage access as the community changes.
 20. As an Archivist, I want to be able to promote a trusted member to Archivist, so that moderation duties can be shared.
@@ -238,7 +238,7 @@ The community needs one private place where verified members can read the canon 
 
 ### Archivist user management
 - One page shows pending Travelers and all members with their tiers.
-- Tier changes happen through HTMX buttons and controls. Each one updates the affected row in place and shows a toast.
+- Tier changes, including approving a Traveler, happen through one "Set tier" control per row, submitted with HTMX. It updates the affected row in place and shows a toast.
 - The navbar shows Archivists a count of pending Travelers.
 - Rejected users simply stay at the Traveler tier.
 - Archivists have a Delete action, with a confirmation step, on every non-Archivist row except their own. It soft-deletes the account, writes an audit record, and removes the row.
