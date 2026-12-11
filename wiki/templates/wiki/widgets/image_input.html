@@ -1,0 +1,18 @@
+{% comment %}
+  The entry form's image field. Django's own version outputs loose pieces, which DaisyUI's
+  fieldset (a grid) puts on separate rows; here the current file and its "Remove" checkbox
+  share one row, and the file picker sits below.
+{% endcomment %}
+{% if widget.is_initial %}
+  <div class="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+    <span>{{ widget.initial_text }}: <a href="{{ widget.value.url }}" target="_blank" rel="noopener" class="link link-primary">{{ widget.value }}</a></span>
+    {% if not widget.required %}
+      <label for="{{ widget.checkbox_id }}" class="flex items-center gap-2 cursor-pointer">
+        <input type="checkbox" name="{{ widget.checkbox_name }}" id="{{ widget.checkbox_id }}" class="checkbox checkbox-sm"{% if widget.attrs.disabled %} disabled{% endif %}{% if widget.attrs.checked %} checked{% endif %}>
+        {{ widget.clear_checkbox_label }}
+      </label>
+    {% endif %}
+  </div>
+  <span class="text-sm opacity-70">{{ widget.input_text }}:</span>
+{% endif %}
+<input type="{{ widget.type }}" name="{{ widget.name }}"{% include "django/forms/widgets/attrs.html" %}>

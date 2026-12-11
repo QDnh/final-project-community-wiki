@@ -6,6 +6,15 @@ from .images import size_limit_text
 from .models import Entry, EntryType
 
 
+class ImageInput(forms.ClearableFileInput):
+    """The image picker, with the current file and its remove checkbox on one row."""
+
+    template_name = "wiki/widgets/image_input.html"
+    initial_text = "Current image"
+    input_text = "Replace with"
+    clear_checkbox_label = "Remove image"
+
+
 class CreatorRequiredMixin:
     """Every entry needs attribution: a linked member, free text, or both.
 
@@ -57,9 +66,7 @@ class EntryForm(CreatorRequiredMixin, forms.ModelForm):
             "body": forms.Textarea(attrs={"rows": 14}),
             "infobox": forms.Textarea(attrs={"rows": 5}),
             "creators": forms.SelectMultiple(attrs={"size": 6}),
-            "image": forms.ClearableFileInput(
-                attrs={"accept": "image/jpeg,image/png,image/webp,image/gif"}
-            ),
+            "image": ImageInput(attrs={"accept": "image/jpeg,image/png,image/webp,image/gif"}),
         }
 
     def __init__(self, *args, **kwargs):

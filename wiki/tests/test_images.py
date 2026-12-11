@@ -130,6 +130,40 @@ def test_replacing_an_image_keeps_the_old_file_and_the_older_revision_still_poin
     assert second.image.name == new_name
 
 
+def test_the_edit_form_shows_the_current_image_with_a_remove_checkbox_that_clears_it(client):
+    poster = make_user(tier=Tier.CONTRIBUTOR)
+    client.force_login(poster)
+    post_entry(client, make_image("portrait.png"))
+    entry = Entry.objects.get()
+    old_name = entry.image.name
+    edit_url = reverse("wiki:entry_edit", args=[entry.pk])
+
+    content = client.get(edit_url).content.decode()
+
+    # The checkbox and its label are kept together, inside one label element.
+    assert 'name="image-clear"' in content
+    label_start = content.index('for="image-clear_id"')
+    assert content.index('name="image-clear"') > label_start
+    assert content.index("Remove image") > content.index('name="image-clear"')
+
+    response = client.post(
+        edit_url,
+        {
+            "name": entry.name,
+            "entry_type": entry.entry_type.pk,
+            "summary": entry.summary,
+            "other_creators": "The community",
+            "base_revision": 1,
+            "image-clear": "on",
+        },
+    )
+
+    assert response.status_code == 302
+    entry.refresh_from_db()
+    assert not entry.image
+    assert default_storage.exists(old_name)  # Kept, because revision 1 still uses it.
+
+
 # --- What the entry page shows in the sidebar ---
 
 
