@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Entry types{% endblock %}
+{% block content %}
+  <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <h1 class="text-3xl font-bold">Entry types</h1>
+    <a href="{% url 'wiki:entry_type_create' %}" class="btn btn-primary btn-sm">+ New type</a>
+  </div>
+  <div class="overflow-x-auto rounded-box border border-base-300">
+    <table class="table">
+      <thead>
+        <tr><th>Icon</th><th>Name</th><th>Slug</th><th>Suggested labels</th><th>Entries</th><th>Actions</th></tr>
+      </thead>
+      <tbody>
+        {% for entry_type in entry_types %}
+          <tr>
+            <td>
+              {% if entry_type.icon %}
+                <img src="{{ entry_type.icon.url }}" alt="{{ entry_type.name }} icon" class="w-10 h-10 object-contain">
+              {% else %}
+                <span class="opacity-50 text-sm">None</span>
+              {% endif %}
+            </td>
+            <td class="font-semibold">{{ entry_type.name }}</td>
+            <td><code class="text-sm">{{ entry_type.slug }}</code></td>
+            <td class="text-sm">{{ entry_type.suggested_labels|linebreaksbr|default:"—" }}</td>
+            <td>
+              <a href="{% url 'home' %}?type={{ entry_type.slug }}" class="link">{{ entry_type.live_count }}</a>
+              {% if entry_type.deleted_count %}
+                <span class="text-sm opacity-60">(+{{ entry_type.deleted_count }} deleted)</span>
+              {% endif %}
+            </td>
+            <td class="whitespace-nowrap">
+              <a href="{% url 'wiki:entry_type_edit' entry_type.slug %}" class="btn btn-ghost btn-xs">Edit</a>
+              <a href="{% url 'wiki:entry_type_delete' entry_type.slug %}" class="btn btn-ghost btn-xs text-error">Delete</a>
+            </td>
+          </tr>
+        {% empty %}
+          <tr><td colspan="6" class="opacity-70">No entry types yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+{% endblock %}

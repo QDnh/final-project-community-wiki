@@ -141,6 +141,41 @@ class EntryEditForm(EntryForm):
         return cleaned_data
 
 
+class EntryTypeForm(forms.ModelForm):
+    """Add or edit an entry type. The slug is not on the form: it is set once, from the
+    first name, and never changes."""
+
+    class Meta:
+        model = EntryType
+        fields = ("name", "suggested_labels", "icon")
+        widgets = {
+            "suggested_labels": forms.Textarea(attrs={"rows": 5, "class": "textarea w-full"}),
+            "icon": ImageInput(
+                attrs={
+                    "accept": "image/jpeg,image/png,image/webp,image/gif",
+                    "class": "file-input w-full",
+                }
+            ),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["name"].widget.attrs["class"] = "input w-full"
+        self.fields["suggested_labels"].label = "Suggested infobox labels"
+        self.fields["icon"].help_text = (
+            f"Optional. A JPG, PNG, WebP or GIF up to {size_limit_text()}, shown for "
+            "entries of this type that have no image of their own."
+        )
+
+    def clean_name(self):
+        # "Faction" and "faction" would look like the same type, so both are refused.
+        name = self.cleaned_data["name"].strip()
+        taken = EntryType.objects.filter(name__iexact=name).exclude(pk=self.instance.pk)
+        if taken.exists():
+            raise forms.ValidationError(f'There is already an entry type named "{name}".')
+        return name
+
+
 class EntryAdminForm(CreatorRequiredMixin, forms.ModelForm):
     """The admin's entry form, with the same creator rule as the app."""
 

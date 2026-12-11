@@ -1,8 +1,9 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Case, Q, When
+from django.db.models import Case, Count, ProtectedError, Q, When
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse_lazy
 from django.utils.cache import patch_vary_headers
 from django.views.generic import CreateView, DetailView, ListView, UpdateView, View
 
@@ -10,7 +11,7 @@ from accounts.mixins import TierRequiredMixin
 from accounts.models import Tier, User
 from accounts.permissions import can_delete_entry, can_edit_entry, can_manage_authors
 
-from .forms import EntryEditForm, EntryForm, EntrySearchForm
+from .forms import EntryEditForm, EntryForm, EntrySearchForm, EntryTypeForm
 from .models import Entry, EntryType
 from .rendering import parse_infobox, render_body
 
@@ -319,3 +320,94 @@ class AuthorSearchView(ManageAuthorsMixin, View):
             "wiki/partials/author_results.html",
             {"entry": entry, "candidates": candidates, "query": query},
         )
+
+
+# --- Entry types (Archivists only) ---------------------------------------------------
+
+
+def with_entry_counts(types):
+    """Annotate each type with how many live and soft-deleted entries use it.
+    Deleted entries still keep a type from being deleted."""
+    return types.annotate(
+        live_count=Count("entries", filter=Q(entries__deleted_at__isnull=True)),
+        deleted_count=Count("entries", filter=Q(entries__deleted_at__isnull=False)),
+    )
+
+
+class EntryTypeListView(TierRequiredMixin, ListView):
+    """The "Manage entry types" page."""
+
+    required_tier = Tier.MODERATOR
+    template_name = "wiki/entry_type_list.html"
+    context_object_name = "entry_types"
+
+    def get_queryset(self):
+        return with_entry_counts(EntryType.objects.all())
+
+
+class EntryTypeFormMixin(TierRequiredMixin):
+    """Shared by the add and edit pages."""
+
+    required_tier = Tier.MODERATOR
+    model = EntryType
+    form_class = EntryTypeForm
+    template_name = "wiki/entry_type_form.html"
+    success_url = reverse_lazy("wiki:entry_type_list")
+
+
+class EntryTypeCreateView(EntryTypeFormMixin, CreateView):
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, f'Entry type "{self.object.name}" added.')
+        return response
+
+
+class EntryTypeUpdateView(EntryTypeFormMixin, UpdateView):
+    """Rename a type or change its labels and icon. Its slug, and so its URLs, stay the same."""
+
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        messages.success(self.request, f'Entry type "{self.object.name}" saved.')
+        return response
+
+
+class EntryTypeDeleteView(TierRequiredMixin, DetailView):
+    """Delete an unused entry type. GET shows a confirmation page (or explains why the type
+    can't be deleted); POST deletes it."""
+
+    required_tier = Tier.MODERATOR
+    template_name = "wiki/entry_type_confirm_delete.html"
+    context_object_name = "entry_type"
+
+    def get_queryset(self):
+        return with_entry_counts(EntryType.objects.all())
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        if self.object.live_count or self.object.deleted_count:
+            context["in_use_message"] = in_use_message(self.object)
+        return context
+
+    def post(self, request, *args, **kwargs):
+        entry_type = self.get_object()
+        try:
+            entry_type.delete()
+        except ProtectedError:
+            # Entries use a protected foreign key, deleted entries included.
+            messages.error(request, in_use_message(entry_type))
+        else:
+            messages.success(request, f'Entry type "{entry_type.name}" deleted.')
+        return redirect("wiki:entry_type_list")
+
+
+def in_use_message(entry_type):
+    """Why a type can't be deleted, and what to do instead."""
+    deleted = entry_type.deleted_count
+    total = entry_type.live_count + deleted
+    counted = f"{total} {'entry uses' if total == 1 else 'entries use'} it"
+    if deleted:
+        counted += f" ({deleted} of them deleted, which the site owner can still restore)"
+    return (
+        f'"{entry_type.name}" can\'t be deleted because {counted}. '
+        "Move those entries to another type first, or rename this type instead."
+    )

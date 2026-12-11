@@ -28,6 +28,36 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-11 — Phase 11 (in-app entry type management) implemented
+
+### Prompts
+1. `/implement @prd/community-wiki.md @plans\community-wiki.md Implement Phase 11.`
+2. (Answered: "Skip TDD (Recommended)".)
+3. "In /admin/, the Permanently delete selected deleted entries, doesn't delete the deleted
+   entries."
+4. "continue"
+5. (Answered: append PROMPTS.md "Yes", and commit and push with the title
+   "Implemented Phase 11".)
+
+### Summary
+- **Outcome:** Archivists now have in-app entry type pages: a list (icon, name, fixed slug,
+  suggested labels, live entry count linked to the browse filter, plus deleted ones counted
+  separately), add, edit (rename, labels, icon) and delete. The slug stays fixed on rename.
+  A type used by any entry, soft-deleted ones included, can't be deleted: the confirmation page
+  explains why and offers "Rename instead", and a forced POST is refused with an error toast.
+  Names are unique regardless of letter case. Archivists get a "Types" link in the navbar.
+  21 new tests; 270 in all passing.
+- **Deviations:** None from recommendations; TDD was skipped as recommended, since the model
+  rules already existed and were tested.
+- **Sideways:** During manual checks the user found a bug from Phase 9: the admin's bulk
+  "Permanently delete selected deleted entries" action never deleted anything. Django's
+  confirmation page always posts the action name `delete_selected`, which the admin had
+  removed, so "Yes, I'm sure" did nothing. Its test had skipped the confirmation page and
+  so passed. Fixed by registering the action under the name `delete_selected`; the test now
+  submits the action name the real confirmation page contains, and fails without the fix.
+  The first fix unpacked the action as a tuple, which Django 6.1 warns about, so it was
+  switched to `dataclasses.replace`.
+
 ## 2026-12-11 — Phase 10 (browse and search) implemented
 
 ### Prompts

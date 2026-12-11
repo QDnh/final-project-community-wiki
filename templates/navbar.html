@@ -5,7 +5,10 @@
   <div class="flex-none flex items-center gap-2">
     {% if user.is_authenticated %}
       {% if user|can_create_entry %}<a href="{% url 'wiki:entry_create' %}" class="btn btn-primary btn-sm">+ New entry</a>{% endif %}
-      {% if pending_count is not None %}{% include "accounts/partials/pending_badge.html" %}{% endif %}
+      {% if pending_count is not None %}
+        {% include "accounts/partials/pending_badge.html" %}
+        <a href="{% url 'wiki:entry_type_list' %}" class="btn btn-ghost btn-sm">Types</a>
+      {% endif %}
       <span class="text-sm">{{ user.username }}</span>
       <span class="badge badge-primary badge-outline">{{ user.effective_tier.label }}</span>
       <a href="{% url 'accounts:password_change' %}" class="btn btn-ghost btn-sm">Change password</a>

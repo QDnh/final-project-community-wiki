@@ -1,3 +1,5 @@
+import dataclasses
+
 from django.contrib import admin, messages
 from django.contrib.admin.actions import delete_selected
 from django.contrib.admin.options import ActionLocation
@@ -118,9 +120,14 @@ class EntryAdmin(admin.ModelAdmin):
         return request.user.is_superuser
 
     def get_actions(self, request, action_location=ActionLocation.CHANGE_LIST):
-        # Replaced by permanently_delete_entries, which skips entries that are not deleted.
+        # Django's delete_selected is replaced by permanently_delete_entries, which skips
+        # entries that are not deleted. It takes over the name "delete_selected" because
+        # Django's confirmation page always posts that action name back.
         actions = super().get_actions(request, action_location=action_location)
         actions.pop("delete_selected", None)
+        ours = actions.pop("permanently_delete_entries", None)
+        if ours is not None:
+            actions["delete_selected"] = dataclasses.replace(ours, name="delete_selected")
         return actions
 
     @admin.action(description="Restore selected deleted entries", permissions=["restore"])

@@ -16,5 +16,11 @@ urlpatterns = [
         views.AuthorSearchView.as_view(),
         name="entry_author_search",
     ),
+    path("types/", views.EntryTypeListView.as_view(), name="entry_type_list"),
+    path("types/new/", views.EntryTypeCreateView.as_view(), name="entry_type_create"),
+    path("types/<slug:slug>/edit/", views.EntryTypeUpdateView.as_view(), name="entry_type_edit"),
+    path(
+        "types/<slug:slug>/delete/", views.EntryTypeDeleteView.as_view(), name="entry_type_delete"
+    ),
     path("entries/<int:pk>/<slug:slug>/", views.EntryDetailView.as_view(), name="entry_detail"),
 ]

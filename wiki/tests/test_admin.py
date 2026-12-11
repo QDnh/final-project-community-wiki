@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from django.urls import reverse
 
@@ -180,10 +182,14 @@ def test_the_bulk_permanent_delete_skips_live_entries(
     gone = make_entry(name="Gone")
     gone.soft_delete(gone.poster)
 
+    # Step 1: choosing the action shows Django's confirmation page for the deleted entry.
+    confirmation = changelist_action(admin_client, "entry", "delete_selected", [live, gone])
+    assert confirmation.status_code == 200
+    assert b"Gone" in confirmation.content
+    # Step 2: "Yes, I'm sure" posts back the action name the confirmation form holds.
+    action = re.search(rb'name="action" value="([^"]+)"', confirmation.content)[1].decode()
     with django_capture_on_commit_callbacks(execute=True):
-        response = changelist_action(
-            admin_client, "entry", "permanently_delete_entries", [live, gone], post="yes"
-        )
+        response = changelist_action(admin_client, "entry", action, [gone], post="yes")
 
     assert response.status_code == 302
     assert Entry.objects.filter(pk=live.pk).exists()
