@@ -28,6 +28,39 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-11 — Phase 10 (browse and search) implemented
+
+### Prompts
+1. `/implement @prd/community-wiki.md @plans\community-wiki.md Implement Phase 10.`
+2. (Answered: "Yes, use TDD (Recommended)".)
+3. "yes, go ahead with all three. Save the test suite for the end or only where necessary.
+   This project is taking forever."
+4. "So, the icons looks a litte odd being horizontal now."
+5. "Try swapping the image to the right side."
+6. "I prefer this, because it is consistent with the entry pages."
+7. (Answered: append PROMPTS.md "Yes, append it", and commit and push with the title
+   "Implemented Phase 10".)
+
+### Summary
+- **Outcome:** The root URL (still named `home`) is now `EntryListView`, a single browse and
+  search page driven by the query string: text search across name, summary, infobox and body
+  with name matches first, a type filter (by type slug), an exact case-insensitive username
+  filter with role (any, poster, author, creator) that lists each entry once, four sort orders
+  (edited or created, newest or oldest), and 20 results per page with pager links that keep
+  every filter (`{% querystring %}`). HTMX refreshes only the results partial on typing (300 ms
+  delay) or filter changes and pushes the URL; history restores get the full page, and the
+  response varies on `HX-Request`. Cards show a lazily loaded image or type icon, name, type
+  badge and summary. The placeholder `HomeView` and `home.html` were removed. Three behaviors
+  were built test-first (name-first ordering, username + role, pagination keeping filters);
+  18 new tests, 248 in all passing.
+- **Deviations:** None from recommendations. The user asked to keep test runs to a minimum, so
+  per-cycle regression runs were skipped and the full suite was run once. During manual checks
+  the user found the icons odd in the wide card image strip; cards were changed to a side
+  layout with a 4:5 picture frame, first on the left, then, at the user's request, on the
+  right to match the entry page.
+- **Sideways:** Nothing significant; the first card design (a short, wide picture strip) didn't
+  suit icons and was redone after the user's feedback.
+
 ## 2026-12-10 — Phase 9 (entry soft delete and admin recovery) implemented
 
 ### Prompts

@@ -1,0 +1,45 @@
+{% comment %}
+  The browse page's results: a count, the cards and the pager. HTMX requests get only this.
+  Pager links keep every active filter through {% querystring %}.
+{% endcomment %}
+<p class="text-sm opacity-70 mb-3" data-result-count>
+  {% with total=paginator.count %}{{ total }} entr{{ total|pluralize:"y,ies" }}{% endwith %}
+</p>
+
+{% if entries %}
+  <ul class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+    {% for entry in entries %}
+      <li>
+        {# Picture on the right (like the entry page's sidebar), in the same upright 4:5 frame. #}
+        <a href="{{ entry.get_absolute_url }}" class="card card-side bg-base-200 h-full hover:bg-base-300 transition-colors overflow-hidden" data-entry-card>
+          <div class="card-body p-4 gap-1 min-w-0">
+            <h2 class="card-title text-lg">{{ entry.name }}</h2>
+            <div><span class="badge badge-secondary badge-sm">{{ entry.entry_type.name }}</span></div>
+            <p class="text-sm opacity-80 line-clamp-3">{{ entry.summary }}</p>
+          </div>
+          <div class="w-28 shrink-0 self-start aspect-[4/5] bg-base-300 flex items-center justify-center overflow-hidden">
+            {% include "wiki/partials/entry_image.html" with lazy=True %}
+          </div>
+        </a>
+      </li>
+    {% endfor %}
+  </ul>
+{% else %}
+  <div class="alert">
+    <span>No entries match. Try fewer words or clear a filter.</span>
+  </div>
+{% endif %}
+
+{% if is_paginated %}
+  <nav class="join mt-6 flex justify-center" aria-label="Pages">
+    {% if page_obj.has_previous %}
+      <a class="join-item btn" href="{% querystring page=page_obj.previous_page_number %}"
+         hx-get="{% querystring page=page_obj.previous_page_number %}" hx-target="#results" hx-push-url="true">« Previous</a>
+    {% endif %}
+    <span class="join-item btn btn-disabled">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+    {% if page_obj.has_next %}
+      <a class="join-item btn" href="{% querystring page=page_obj.next_page_number %}"
+         hx-get="{% querystring page=page_obj.next_page_number %}" hx-target="#results" hx-push-url="true">Next »</a>
+    {% endif %}
+  </nav>
+{% endif %}

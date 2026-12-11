@@ -3,7 +3,7 @@ from django import forms
 from accounts.models import Tier, User
 
 from .images import size_limit_text
-from .models import Entry
+from .models import Entry, EntryType
 
 
 class CreatorRequiredMixin:
@@ -150,3 +150,31 @@ class EntryAdminForm(CreatorRequiredMixin, forms.ModelForm):
             "other_creators",
             "authors",
         )
+
+
+class EntrySearchForm(forms.Form):
+    """The browse page's filters, read from the query string. Every field is optional."""
+
+    ROLE_CHOICES = [
+        ("any", "Any role"),
+        ("poster", "Poster"),
+        ("author", "Author"),
+        ("creator", "Creator"),
+    ]
+    SORT_CHOICES = [
+        ("-edited", "Recently edited"),
+        ("edited", "Least recently edited"),
+        ("-created", "Newest"),
+        ("created", "Oldest"),
+    ]
+
+    q = forms.CharField(required=False, label="Search")
+    type = forms.ModelChoiceField(
+        queryset=EntryType.objects.all(),
+        to_field_name="slug",
+        required=False,
+        empty_label="All types",
+    )
+    user = forms.CharField(required=False, label="Username")
+    role = forms.ChoiceField(choices=ROLE_CHOICES, required=False)
+    sort = forms.ChoiceField(choices=SORT_CHOICES, required=False)

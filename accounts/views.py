@@ -42,12 +42,6 @@ class PendingView(LoginRequiredMixin, TemplateView):
         return super().dispatch(request, *args, **kwargs)
 
 
-class HomeView(TierRequiredMixin, TemplateView):
-    """Placeholder home page until browsing is built."""
-
-    template_name = "home.html"
-
-
 class UserListView(TierRequiredMixin, TemplateView):
     """Archivist page: pending Travelers first, then every other member."""
 

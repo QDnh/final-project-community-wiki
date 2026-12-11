@@ -1,16 +1,94 @@
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
+from django.db.models import Case, Q, When
 from django.shortcuts import get_object_or_404, redirect, render
-from django.views.generic import CreateView, DetailView, UpdateView, View
+from django.utils.cache import patch_vary_headers
+from django.views.generic import CreateView, DetailView, ListView, UpdateView, View
 
 from accounts.mixins import TierRequiredMixin
 from accounts.models import Tier, User
 from accounts.permissions import can_delete_entry, can_edit_entry, can_manage_authors
 
-from .forms import EntryEditForm, EntryForm
+from .forms import EntryEditForm, EntryForm, EntrySearchForm
 from .models import Entry, EntryType
 from .rendering import parse_infobox, render_body
+
+
+class EntryListView(TierRequiredMixin, ListView):
+    """The browse and search page, at the site root.
+
+    Everything comes from the query string (search text, type, username and role, sort,
+    page), so any search can be bookmarked or shared. HTMX requests get only the results.
+    """
+
+    template_name = "wiki/entry_list.html"
+    context_object_name = "entries"
+    paginate_by = 20
+    # Sort choice -> field. "Edited" uses the timestamp each saved revision sets.
+    SORTS = {
+        "-edited": "-updated_at",
+        "edited": "updated_at",
+        "-created": "-created_at",
+        "created": "created_at",
+    }
+
+    def get_queryset(self):
+        self.form = EntrySearchForm(self.request.GET)
+        self.form.is_valid()  # Invalid values (an unknown type, say) are simply ignored.
+        filters = self.form.cleaned_data
+        entries = Entry.objects.select_related("entry_type")
+        ordering = [self.SORTS[filters.get("sort") or "-edited"], "pk"]
+
+        if filters.get("type"):
+            entries = entries.filter(entry_type=filters["type"])
+
+        username = (filters.get("user") or "").strip()
+        if username:
+            members = User.objects.filter(username__iexact=username)
+            roles = {
+                "poster": Q(poster__in=members),
+                "author": Q(authors__in=members),
+                "creator": Q(creators__in=members),
+            }
+            role = filters.get("role") or "any"
+            match = roles.get(role) or roles["poster"] | roles["author"] | roles["creator"]
+            # The joins can repeat an entry (say, poster and creator), so keep each once.
+            entries = entries.filter(pk__in=Entry.objects.filter(match).values("pk"))
+
+        text = (filters.get("q") or "").strip()
+        if text:
+            entries = entries.filter(
+                Q(name__icontains=text)
+                | Q(summary__icontains=text)
+                | Q(infobox__icontains=text)
+                | Q(body__icontains=text)
+            ).annotate(
+                # 0 for name matches, so they sort ahead of the rest.
+                name_rank=Case(When(name__icontains=text, then=0), default=1)
+            )
+            ordering.insert(0, "name_rank")
+
+        return entries.order_by(*ordering)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context["form"] = self.form
+        return context
+
+    def get_template_names(self):
+        # A history restore asks for the whole page, though it comes from HTMX.
+        htmx = self.request.headers.get("HX-Request") == "true"
+        restoring = self.request.headers.get("HX-History-Restore-Request") == "true"
+        if htmx and not restoring:
+            return ["wiki/partials/entry_results.html"]
+        return [self.template_name]
+
+    def render_to_response(self, context, **response_kwargs):
+        response = super().render_to_response(context, **response_kwargs)
+        # The same URL gives a partial or a full page, so caches must keep them apart.
+        patch_vary_headers(response, ["HX-Request"])
+        return response
 
 
 class EntryDetailView(TierRequiredMixin, DetailView):
