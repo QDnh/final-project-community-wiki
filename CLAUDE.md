@@ -14,6 +14,7 @@ A private, invite-only Django wiki where a community of writers documents one sh
 - Apply migrations: `uv run python manage.py migrate`
 - Tests: `uv run pytest`. The full suite takes several minutes, so while working run only the affected files (`uv run pytest path/to/test_file.py`), and run the full suite once, at the end of a phase or before committing.
 - Lint and format: `uv run ruff check .` and `uv run ruff format .`
+- Demo data (dev only, needs `DEBUG=True`): `uv run python manage.py seed_demo`. It refuses to run twice; `uv run python manage.py flush` clears the database first (and removes the superuser).
 - Copy `.env.example` to `.env` before first run.
 - `python` is not on PATH; use `uv run python`.
 

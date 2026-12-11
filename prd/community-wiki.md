@@ -425,5 +425,4 @@ The community needs one private place where verified members can read the canon 
 - **Threat model:** Archivists are trusted. The design does not try to stop a rogue Archivist; it makes every action traceable (revisions, the account audit log) and reversible (soft delete of entries and accounts, revision restore). Only the superuser can demote or delete Archivists and restore deleted entries and accounts, and permanent deletion of anything is superuser-only.
 - **Prototype:** the entry page layout was chosen from a three-variant UI prototype kept in the prototypes folder, variant A ("Classic Wiki"). The chosen direction is recorded at the top of that file.
 - **Future work** (recorded during design): Discord-flavored Markdown, backlinks, generated thumbnails, galleries, per-section editing, a read-only API, and deployment.
-- **Project requirements document:** the original requirements document still lists Django REST Framework. It should be updated to match the decision to drop it.
 - **Universe name:** not chosen yet. The site name setting holds a placeholder until it is.
