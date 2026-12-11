@@ -28,6 +28,48 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Phase 5 (Markdown body, infobox and table of contents) implemented
+
+### Prompts
+1. `/implement @prd/community-wiki.md @plans\community-wiki.md Implement Phase 5.`
+2. (Answered the TDD question: "Yes, use TDD (Recommended)".)
+3. "I approve of the behavior tests. Speed through them. Check they go red, make them green, and
+   pause after each behavior to give me the verdict."
+4. "yes, move on to behavior 2"
+5. "yes, move on to behavior 3"
+6. "yes, continue with the rest of Phase 5"
+7. "What was this: <script>alert('x')</script>**Bold** and __also bold__ meant to do?"
+8. "continue, everything checks out in the browser"
+9. (Answered the finish questions: append PROMPTS.md; commit and push as "Implemented Phase 5".)
+
+### Summary
+- **Outcome:** Added `wiki/rendering.py`. `render_body()` renders the body with markdown-it-py
+  (CommonMark, single line breaks kept), gives every heading a unique anchor id, returns a
+  table of contents, and sanitizes the HTML with nh3 (ids allowed on headings only).
+  `parse_infobox()` turns "Label: value" lines into rows with inline-Markdown values and other
+  lines into notes. The entry page now has a Contents box, a styled Markdown body
+  (`.entry-body` CSS ported from the prototype), and a sticky sidebar whose infobox table puts
+  the creator row first. On the create form, choosing a type pre-fills an empty (or untouched)
+  infobox with the type's suggested labels, and a collapsible "Formatting help" note explains
+  the differences from Discord. Three behaviors were built test-first (safe Markdown with kept
+  line breaks, heading anchors + contents list, infobox parsing). 122 tests pass, Ruff is clean.
+- **Deviations:** No recommendations were overridden. Two small rules were added beyond the
+  PRD: infobox labels with no value are hidden (so untouched pre-filled labels don't show), and
+  a colon only separates a label when a space follows it (so bare URLs stay notes). The user
+  asked what the manual-test line `<script>alert('x')</script>**Bold** and __also bold__` was
+  for. It was meant to test script stripping and `__bold__`. Checking it showed that a line
+  *starting* with an HTML tag is treated as a raw HTML block in CommonMark, so the Markdown
+  after the script showed literally. The script was still stripped, and the test steps were
+  corrected to put the two parts on separate lines.
+- **Sideways:** `mdit-py-plugins` was installed for heading anchors, then removed once the
+  headings were walked directly (which also built the contents list). An inline `python` edit
+  failed again because only `uv run python` is on PATH; it was redone with the Edit tool. Ruff
+  flagged a model method placed before `save()` and reformatted quoting in the new tests. The
+  old page test that expected the infobox as plain text was updated to expect a table row.
+  At the finish, the PROMPTS.md edit failed (wrong indentation in the matched text) while the
+  commit ran in parallel, so "Implemented Phase 5" was pushed without this log entry; it was
+  added afterwards.
+
 ## 2026-12-10 — Phase 4 (creating entries, with revisions) implemented
 
 ### Prompts
