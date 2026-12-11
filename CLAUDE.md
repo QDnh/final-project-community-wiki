@@ -37,7 +37,8 @@ A private, invite-only Django wiki where a community of writers documents one sh
 - User-written Markdown (entry bodies, infobox values) is rendered only through `wiki/rendering.py`, which sanitizes with nh3; templates use `|safe` only on its output.
 - Forms show errors inline under each field plus a summary alert from `templates/form_errors.html` at the top.
 - HTMX views check the `HX-Request` header and return a partial template; HTMX is a pinned local copy in `assets/js/`, not a CDN.
-- Tests build data with the plain helpers in the root `conftest.py` (`make_user`, `make_entry_type`, `make_entry`), not factory libraries.
+- Image fields use `UploadedImageField` (`wiki/images.py`), which accepts only real JPG, PNG, WebP and GIF files up to `MAX_IMAGE_SIZE`. Replaced or cleared image files are never deleted, because revisions reference them; files are removed only by the superuser's permanent deletes.
+- Tests build data with the plain helpers in the root `conftest.py` (`make_user`, `make_entry_type`, `make_entry`, `make_image`), not factory libraries. Uploads go to a temporary `MEDIA_ROOT` in every test.
 
 ## References
 
