@@ -34,6 +34,8 @@ A private, invite-only Django wiki where a community of writers documents one sh
 - `Entry.objects` hides soft-deleted entries; use `Entry.all_objects` only in the admin and for ownership checks. Soft-delete and undo through `Entry.soft_delete(user)` and `Entry.restore()`.
 - Every entry save or author change (app or admin) calls `Entry.save_revision(editor)` after the creators and authors are saved, in the same transaction; it is the only place revisions are written.
 - Actions that change accounts go through `accounts/services.py`, which checks permission and writes the audit record.
+- A deleted account has `deleted_at` set and `is_active=False`, and keeps its tier. Member lists, counts and pickers filter `is_active=True`; attribution and username search include deleted accounts.
+- Show a member's name with `{% include "user_name.html" with person=... %}`, which marks deleted (inactive) accounts "(former member)"; never print `.username` directly in attribution.
 - Feedback uses Django `messages`; `HtmxMessagesMiddleware` turns them into toasts on HTMX responses too, so views never build toasts themselves.
 - User-written Markdown (entry bodies, infobox values) is rendered only through `wiki/rendering.py`, which sanitizes with nh3; templates use `|safe` only on its output.
 - Forms show errors inline under each field plus a summary alert from `templates/form_errors.html` at the top.
