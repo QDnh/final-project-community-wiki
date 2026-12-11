@@ -31,8 +31,10 @@ A private, invite-only Django wiki where a community of writers documents one sh
 - Permission helpers live in `accounts/permissions.py`; templates use them through the `permissions` tag library (`{% load permissions %}`).
 - Views require a minimum tier through `TierRequiredMixin` (`accounts/mixins.py`) and its `required_tier`; it sends Travelers to the pending page and raises a 403 whose message names the needed tier.
 - `Entry.objects` hides soft-deleted entries; use `Entry.all_objects` only in the admin and for ownership checks.
+- Every entry save (app or admin) calls `Entry.save_revision(editor)` after the creators and authors are saved, in the same transaction; it is the only place revisions are written.
 - Actions that change accounts go through `accounts/services.py`, which checks permission and writes the audit record.
 - Feedback uses Django `messages`; `HtmxMessagesMiddleware` turns them into toasts on HTMX responses too, so views never build toasts themselves.
+- Forms show errors inline under each field plus a summary alert from `templates/form_errors.html` at the top.
 - HTMX views check the `HX-Request` header and return a partial template; HTMX is a pinned local copy in `assets/js/`, not a CDN.
 - Tests build data with the plain helpers in the root `conftest.py` (`make_user`, `make_entry_type`, `make_entry`), not factory libraries.
 
