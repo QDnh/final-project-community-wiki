@@ -11,6 +11,7 @@ A private, invite-only Django wiki where a community of writers documents one sh
 ## Commands
 
 - Run the site (Django + Tailwind watcher): `uv run python manage.py tailwind runserver`
+- Apply migrations: `uv run python manage.py migrate`
 - Tests: `uv run pytest`
 - Lint and format: `uv run ruff check .` and `uv run ruff format .`
 - Copy `.env.example` to `.env` before first run.
@@ -24,6 +25,16 @@ A private, invite-only Django wiki where a community of writers documents one sh
 - Deletes are soft and reversible; entry edits are kept as revisions.
 - DaisyUI dark theme only. The site name comes from a single setting.
 - Secrets and `DEBUG` come from an untracked environment file, never committed.
+
+## Conventions
+
+- Permission helpers live in `accounts/permissions.py`; templates use them through the `permissions` tag library (`{% load permissions %}`).
+- Views require a minimum tier through `TierRequiredMixin` (`accounts/mixins.py`) and its `required_tier`; it sends Travelers to the pending page and raises a 403 whose message names the needed tier.
+- `Entry.objects` hides soft-deleted entries; use `Entry.all_objects` only in the admin and for ownership checks.
+- Actions that change accounts go through `accounts/services.py`, which checks permission and writes the audit record.
+- Feedback uses Django `messages`; `HtmxMessagesMiddleware` turns them into toasts on HTMX responses too, so views never build toasts themselves.
+- HTMX views check the `HX-Request` header and return a partial template; HTMX is a pinned local copy in `assets/js/`, not a CDN.
+- Tests build data with the plain helpers in the root `conftest.py` (`make_user`, `make_entry_type`, `make_entry`), not factory libraries.
 
 ## References
 
