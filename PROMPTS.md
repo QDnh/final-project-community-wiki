@@ -28,6 +28,62 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — CLAUDE.md created and Phase 1 (setup, sign-up, pending page) implemented
+
+### Prompts
+1. "Create the initial CLAUDE.md for this project. Keep it to about 20-30 lines. Include only: 1. A one-line project description. 2. The approved technology stack and package manager. 3. Durable, project-wide architecture decisions already established in the PRD. 4. Short pointers to the PRD, plan, and prototypes instead of repeating their details. Do not add commands yet ... Do not predict project structure, paths, template conventions, URL conventions, or testing commands ... Do not copy business requirements, user stories, implementation phases, rejected alternatives, or detailed feature rules ... Do not invent new architectural conventions."
+2. "Confirm that this CLAUDE.md is not too detailed. Reduce it to about 20-30 lines, if necessary. Remove any feature-specific business rules and anything that predicts commands or project structure. Keep only the project description, technology stack, document pointers, and durable architecture decisions from the PRD."
+3. `/implement @prd/community-wiki.md @plans\community-wiki.md Implement Phase 1.`
+4. (Answered the TDD question: "Skip TDD (Recommended)".)
+5. "Looks good. Add the necessary entries to CLAUDE.md."
+6. (Answered the finish questions: yes, append PROMPTS.md; yes, commit and push.)
+
+(Prompt 1 is trimmed with "..." where it repeated its own constraints.)
+
+### Summary
+- **Outcome:**
+  - `CLAUDE.md` was created, then trimmed to the description, stack, PRD architecture decisions and document pointers. After Phase 1 was verified, a short Commands section was added (run server, pytest, Ruff, copy `.env.example`).
+  - Phase 1 was built: a uv project, the `config` settings package, `.env` loading with python-dotenv plus `.env.example`, Ruff and pytest config, and Tailwind + DaisyUI (dark theme only) through django-tailwind-cli. It also includes the custom `accounts.User` model with tiers, email login that ignores case, a `TierRequiredMixin`, sign-up (which logs the user in), login, logout, change password, the pending page, a placeholder home page, and a navbar with the site name and themed tier.
+  - 18 tests pass, Ruff check and format are clean, and the Tailwind build succeeded. The user checked the site in the browser.
+- **Deviations:** none. The user accepted the recommendation to skip TDD for this setup-heavy phase.
+- **Follow-up questions asked:** the user asked me to confirm the first CLAUDE.md wasn't too detailed. I removed feature rules (email login, the superuser and staff details), the `config` package line, and the detail on deletes and revisions. I kept the `accounts`/`wiki` app names as a borderline PRD decision.
+- **Sideways:**
+  - `uv init` added the project to the existing course-wide uv workspace (`CIDM3312/pyproject.toml`), so the virtual environment and `uv.lock` live outside this repo. I kept this because it matches the user's other projects.
+  - The first `.env` was written with a byte-order mark by PowerShell and was rewritten as plain UTF-8 before use.
+  - A Jinja-style `{% if self.title %}` in the base template was caught and fixed before the tests ran.
+  - Some choices weren't in the PRD: python-dotenv, logging the user in right after sign-up, and the placeholder home view living in `accounts` until the wiki app exists.
+
+## 2026-12-10 — PRD broken into a 14-phase implementation plan
+
+### Prompts
+1. "/prd-to-plan @prd\community-wiki.md"
+2. "As much as I'd like fewer, I want it done right. If this makes the most logical sense, we should keep it."
+3. "Did it make the most sense to have 14 phases?"
+4. "Append a session log to PROMPTS.md at the repo root, under today's date, newest entry at the top (line 31); record every prompt the user gave you this session, in order, including any corrections; end the entry with a short summary: the outcome, any places where the user deviated from a recommended answer or asked follow-up questions, and anything that went sideways."
+
+### Summary
+- **Outcome:** `plans/community-wiki.md` was written. It holds 14 vertical-slice phases covering all 117 user stories, in this order:
+  1. Setup and sign-up
+  2. Tier management
+  3. Read-only entry page
+  4. Creating entries with revisions
+  5. Markdown and infobox
+  6. Images
+  7. Editing and authors
+  8. Edit conflicts
+  9. Entry soft delete
+  10. Browse and search
+  11. Type management
+  12. Account settings
+  13. Account soft delete
+  14. Seed command
+
+  The plan header records the durable decisions: app-namespaced URL paths, the models and how they relate, and the tier-based permission approach.
+- **Deviations:** I offered to shrink the plan by merging Phases 5 + 6 and 7 + 8. The user would have liked fewer phases but kept all 14 for correctness. They then asked whether 14 really made the most sense. I said yes, and explained why I had rejected the possible merges. I also pointed out that Phase 1 is the heaviest phase and Phase 14 is very small.
+- **Sideways:**
+  - I proposed the full URL list myself, because the PRD only fixed the entry URL format. The user hasn't reviewed it in detail yet.
+  - I found a contradiction in the PRD: one testing bullet still says account deletion is "limited to Travelers who never posted", which conflicts with the soft-delete amendment. The plan follows the amendment. The PRD line has not been fixed yet.
+
 ## 2026-12-10 — Account deletion changed to soft delete (PRD amendment)
 
 ### Prompts

@@ -1,0 +1,6 @@
+@import "tailwindcss";
+
+/* DaisyUI with the dark theme only: no light mode, no theme toggle. */
+@plugin "daisyui" {
+  themes: dark --default;
+}

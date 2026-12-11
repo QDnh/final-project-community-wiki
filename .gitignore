@@ -208,6 +208,10 @@ cython_debug/
 # Temporary file for partial code execution
 tempCodeRunnerFile.py
 
+# django-tailwind-cli: downloaded binary and generated CSS
+.django_tailwind_cli/
+assets/css/tailwind.css
+
 # Ruff stuff:
 .ruff_cache/
 

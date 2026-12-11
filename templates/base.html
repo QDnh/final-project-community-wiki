@@ -1,0 +1,15 @@
+{% load tailwind_cli %}<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} · {{ SITE_NAME }}</title>
+  {% tailwind_css %}
+</head>
+<body class="min-h-screen bg-base-100 text-base-content">
+  {% include "navbar.html" %}
+  <main class="mx-auto max-w-5xl px-4 py-8">
+    {% block content %}{% endblock %}
+  </main>
+</body>
+</html>
