@@ -15,3 +15,18 @@ def can_change_tier(actor, target):
 @register.filter
 def can_create_entry(user):
     return permissions.can_create_entry(user)
+
+
+@register.filter
+def can_edit_entry(user, entry):
+    return permissions.can_edit_entry(user, entry)
+
+
+@register.filter
+def can_delete_entry(user, entry):
+    return permissions.can_delete_entry(user, entry)
+
+
+@register.filter
+def can_manage_authors(user, entry):
+    return permissions.can_manage_authors(user, entry)

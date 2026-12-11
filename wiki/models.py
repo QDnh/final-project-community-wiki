@@ -132,6 +132,18 @@ class Entry(models.Model):
         Entry.all_objects.filter(pk=self.pk).update(updated_at=self.updated_at)
         return revision
 
+    def author_candidates(self):
+        """Members who may be added as authors: active Scribes and above (superusers
+        included) who are not the poster and not already authors."""
+        from accounts.models import Tier, User
+
+        return (
+            User.objects.filter(is_active=True)
+            .filter(models.Q(tier__gte=Tier.CONTRIBUTOR) | models.Q(is_superuser=True))
+            .exclude(pk=self.poster_id)
+            .exclude(pk__in=self.authors.values("pk"))
+        )
+
     @property
     def slug(self):
         """A cosmetic slug of the name. The ID alone identifies the entry."""

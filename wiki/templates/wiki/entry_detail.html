@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load permissions %}
 {% block title %}{{ entry.name }}{% endblock %}
 {% block main_class %}max-w-6xl{% endblock %}
 {% block content %}
@@ -20,6 +21,13 @@
       <p class="mt-2 text-base-content/70 max-w-2xl">{{ entry.summary }}</p>
     </div>
     <div class="flex flex-wrap gap-2">
+      {# Only the actions this user is allowed to use (accounts/permissions.py). #}
+      {% if user|can_edit_entry:entry %}
+        <a href="{% url 'wiki:entry_edit' entry.pk %}" class="btn btn-sm btn-primary">✎ Edit</a>
+      {% endif %}
+      {% if user|can_manage_authors:entry %}
+        <a href="{% url 'wiki:entry_authors' entry.pk %}" class="btn btn-sm btn-ghost">👥 Manage authors</a>
+      {% endif %}
       <button type="button" class="btn btn-sm btn-ghost" data-copy-link="{{ canonical_url }}">🔗 Copy link</button>
     </div>
   </div>
@@ -72,11 +80,36 @@
     </aside>
   </div>
 
-  {# Attribution footer. The Edited and Authors columns arrive with editing. #}
+  {# Attribution footer: Created | Edited (three newest, then "Show N more") | Authors. #}
   <footer class="mt-10 border-t border-base-300 pt-6 grid gap-6 sm:grid-cols-3 text-sm">
     <div>
       <h2 class="font-semibold uppercase tracking-wide text-xs text-base-content/60 mb-1">Created</h2>
       <time datetime="{{ entry.created_at|date:'c' }}">{{ entry.created_at|date:"F j, Y" }}</time>
+    </div>
+    <div>
+      <h2 class="font-semibold uppercase tracking-wide text-xs text-base-content/60 mb-1">Edited{% if edit_count %} ({{ edit_count }}){% endif %}</h2>
+      {% if recent_edits %}
+        <ul>
+          {% for revision in recent_edits %}{% include "wiki/partials/edit_item.html" %}{% endfor %}
+        </ul>
+        {% if older_edits %}
+          <details class="mt-1">
+            <summary class="cursor-pointer link link-hover">Show {{ older_edits|length }} more</summary>
+            <ul>
+              {% for revision in older_edits %}{% include "wiki/partials/edit_item.html" %}{% endfor %}
+            </ul>
+          </details>
+        {% endif %}
+      {% else %}
+        <p class="opacity-70">Not edited since it was created.</p>
+      {% endif %}
+    </div>
+    <div>
+      <h2 class="font-semibold uppercase tracking-wide text-xs text-base-content/60 mb-1">Authors</h2>
+      <ul class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <li>{{ entry.poster.username }} <span class="badge badge-primary badge-xs">poster</span></li>
+        {% for author in authors %}<li>{{ author.username }}</li>{% endfor %}
+      </ul>
     </div>
   </footer>
 {% endblock %}

@@ -28,6 +28,46 @@ Each entry has this shape:
     - **Deviations:** recommendations overridden, follow-up questions asked
     - **Sideways:** failures, wrong turns, and how they were caught
 
+## 2026-12-10 — Phase 7 (editing and author management) implemented
+
+### Prompts
+1. `/implement @prd/community-wiki.md @plans\community-wiki.md Implement Phase 7.`
+2. "Go ahead." (Answered the TDD question, accepting the recommendation to use TDD.)
+3. "Yes." (Approved the three TDD behaviors.)
+4. "Yes, continue to Behavior 2."
+5. "Yes, continue to Behavior 3."
+6. "Yes, finish the rest of Phase 7."
+7. "Could you explain that last one a bit more?" (About manual-verification step 9, checking
+   revisions in the admin.)
+8. "I'll test this one later, when that feature is done."
+9. "Yes, append PROMPTS.md."
+
+### Summary
+- **Outcome:** `accounts/permissions.py` gained `can_edit_entry` (Archivists, or a Scribe-or-above
+  poster or author), `can_delete_entry` and `can_manage_authors` (Archivists, or a
+  Scribe-or-above poster), with template filters. Tiers are checked on every call, so demotion
+  removes rights and re-promotion restores them. New pages: the edit page (`entries/<pk>/edit/`,
+  sharing the create form through `EntryFormMixin`, writing a full revision on every save) and
+  the manage-authors page (`entries/<pk>/authors/`) with an HTMX search-as-you-type picker.
+  `Entry.author_candidates()` limits both the search and the add action to active Scribes and
+  above who are not the poster or already authors. Each author add/remove writes a revision and
+  shows a toast; demoted authors stay listed with a "no edit rights" badge. The entry page shows
+  only the Edit and Manage authors buttons the user may use, and its footer gained the "Edited"
+  column (three newest, "Show N more") and the "Authors" column (poster first with a badge).
+  The delete helper is ready, but delete buttons wait for Phase 9. Three behaviors were built
+  test-first (edit rights, revision on edit, author eligibility). 209 tests pass, Ruff is clean.
+- **Deviations:** No recommendations were overridden. The agent first proposed four TDD
+  behaviors, then cut to three (the skill's limit) and tested the delete and manage-authors
+  helpers normally. The user asked for more detail on manual-verification step 9 and chose to
+  test revisions later, once the Phase 9 revision admin exists.
+- **Sideways:** Manual-verification step 9 told the user to view revisions in the admin, but
+  revisions are not registered there until Phase 9; the agent caught this when asked to explain,
+  corrected it, and offered a Django shell check instead. The first scripted edit failed
+  because `python` is not on the PATH (fixed by using `uv run python`). The edit page initially
+  lacked the infobox pre-fill data the shared form template needs; it was moved into a shared
+  mixin before testing. The full suite (about four minutes) first timed out in the foreground
+  and was run in the background.
+
 ## 2026-12-10 — Phase 6 (images) implemented
 
 ### Prompts

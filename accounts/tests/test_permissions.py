@@ -1,8 +1,14 @@
 import pytest
 
 from accounts.models import Tier
-from accounts.permissions import can_change_tier, can_create_entry
-from conftest import make_user
+from accounts.permissions import (
+    can_change_tier,
+    can_create_entry,
+    can_delete_entry,
+    can_edit_entry,
+    can_manage_authors,
+)
+from conftest import make_entry, make_user
 
 pytestmark = pytest.mark.django_db
 
@@ -78,3 +84,99 @@ def test_anonymous_user_cannot_create_entries():
     from django.contrib.auth.models import AnonymousUser
 
     assert can_create_entry(AnonymousUser()) is False
+
+
+# --- Editing entries ---
+
+# Every tier crossed with every relationship to the entry.
+# Archivists may edit anything; otherwise a Scribe or above who is the poster or an author.
+EDIT_RULES = [
+    (tier, role, tier == Tier.MODERATOR or (tier >= Tier.CONTRIBUTOR and role != "unrelated"))
+    for tier in Tier
+    for role in ("poster", "author", "unrelated")
+]
+
+
+@pytest.mark.parametrize(("tier", "role", "allowed"), EDIT_RULES)
+def test_can_edit_entry_by_tier_and_role(tier, role, allowed):
+    user = make_user(tier=tier)
+    entry = make_entry(poster=user if role == "poster" else None)
+    if role == "author":
+        entry.authors.add(user)
+
+    assert can_edit_entry(user, entry) is allowed
+
+
+def test_inactive_poster_and_archivist_cannot_edit():
+    poster = make_user(tier=Tier.CONTRIBUTOR, is_active=False)
+    entry = make_entry(poster=poster)
+    archivist = make_user(tier=Tier.MODERATOR, is_active=False)
+
+    assert can_edit_entry(poster, entry) is False
+    assert can_edit_entry(archivist, entry) is False
+
+
+def test_superuser_can_edit_any_entry_whatever_their_stored_tier():
+    superuser = make_user(tier=Tier.PENDING, is_superuser=True)
+
+    assert can_edit_entry(superuser, make_entry()) is True
+
+
+def test_anonymous_user_cannot_edit_delete_or_manage_authors():
+    from django.contrib.auth.models import AnonymousUser
+
+    entry = make_entry()
+    for check in (can_edit_entry, can_delete_entry, can_manage_authors):
+        assert check(AnonymousUser(), entry) is False
+
+
+@pytest.mark.parametrize("role", ["poster", "author"])
+def test_demoted_poster_or_author_loses_edit_rights_and_regains_them_when_re_promoted(role):
+    user = make_user(tier=Tier.CONTRIBUTOR)
+    entry = make_entry(poster=user if role == "poster" else None)
+    if role == "author":
+        entry.authors.add(user)
+
+    user.tier = Tier.VIEWER
+    user.save()
+    assert can_edit_entry(user, entry) is False
+
+    user.tier = Tier.CONTRIBUTOR
+    user.save()
+    assert can_edit_entry(user, entry) is True
+
+
+# --- Deleting entries and managing authors ---
+
+# Archivists may do it on any entry; otherwise only a poster who is a Scribe or above.
+# Authors never can.
+POSTER_ONLY_RULES = [
+    (tier, role, tier == Tier.MODERATOR or (tier >= Tier.CONTRIBUTOR and role == "poster"))
+    for tier in Tier
+    for role in ("poster", "author", "unrelated")
+]
+
+
+@pytest.mark.parametrize("check", [can_delete_entry, can_manage_authors])
+@pytest.mark.parametrize(("tier", "role", "allowed"), POSTER_ONLY_RULES)
+def test_delete_and_manage_authors_by_tier_and_role(check, tier, role, allowed):
+    user = make_user(tier=tier)
+    entry = make_entry(poster=user if role == "poster" else None)
+    if role == "author":
+        entry.authors.add(user)
+
+    assert check(user, entry) is allowed
+
+
+@pytest.mark.parametrize("check", [can_delete_entry, can_manage_authors])
+def test_inactive_poster_cannot_delete_or_manage_authors(check):
+    poster = make_user(tier=Tier.CONTRIBUTOR, is_active=False)
+
+    assert check(poster, make_entry(poster=poster)) is False
+
+
+@pytest.mark.parametrize("check", [can_delete_entry, can_manage_authors])
+def test_superuser_can_delete_and_manage_authors_on_any_entry(check):
+    superuser = make_user(tier=Tier.PENDING, is_superuser=True)
+
+    assert check(superuser, make_entry()) is True

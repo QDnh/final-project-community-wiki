@@ -1,0 +1,20 @@
+{# Search-as-you-type results on the manage-authors page. #}
+{% if query %}
+  <ul class="mt-2 divide-y divide-base-300">
+    {% for member in candidates %}
+      <li class="py-2 flex items-center justify-between gap-2">
+        <span>{{ member.username }} <span class="badge badge-outline badge-sm">{{ member.effective_tier.label }}</span></span>
+        <form method="post" action="{% url 'wiki:entry_authors' entry.pk %}"
+              hx-post="{% url 'wiki:entry_authors' entry.pk %}"
+              hx-target="#authors-list" hx-swap="outerHTML">
+          {% csrf_token %}
+          <input type="hidden" name="action" value="add">
+          <input type="hidden" name="user" value="{{ member.pk }}">
+          <button type="submit" class="btn btn-xs btn-primary">Add</button>
+        </form>
+      </li>
+    {% empty %}
+      <li class="py-2 opacity-70">No Scribes or Archivists match "{{ query }}".</li>
+    {% endfor %}
+  </ul>
+{% endif %}

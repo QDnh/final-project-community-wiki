@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Authors: {{ entry.name }}{% endblock %}
+{% block content %}
+  <div class="breadcrumbs text-sm mb-2">
+    <ul>
+      <li><a href="{% url 'home' %}">Browse</a></li>
+      <li><a href="{{ entry.get_absolute_url }}">{{ entry.name }}</a></li>
+      <li>Authors</li>
+    </ul>
+  </div>
+  <h1 class="text-3xl font-bold mb-2">Manage authors</h1>
+  <p class="opacity-70 mb-6 max-w-2xl">
+    Authors can edit <strong>{{ entry.name }}</strong> while they are Scribes or above.
+    They cannot delete it or change this list. Every change is saved in the entry's history.
+  </p>
+
+  <div class="grid gap-6 md:grid-cols-2">
+    <section class="card bg-base-200">
+      <div class="card-body">
+        <h2 class="card-title">Current authors</h2>
+        {% include "wiki/partials/authors_list.html" %}
+      </div>
+    </section>
+
+    <section class="card bg-base-200">
+      <div class="card-body">
+        <h2 class="card-title">Add an author</h2>
+        <label class="input w-full">
+          <span class="sr-only">Search members by username</span>
+          <input type="search" name="q" placeholder="Type a username…" autocomplete="off"
+                 hx-get="{% url 'wiki:entry_author_search' entry.pk %}"
+                 hx-trigger="input changed delay:300ms, search"
+                 hx-target="#author-results">
+        </label>
+        <p class="label whitespace-normal">Only Scribes and Archivists can be added.</p>
+        <div id="author-results"></div>
+      </div>
+    </section>
+  </div>
+
+  <div class="mt-6">
+    <a href="{{ entry.get_absolute_url }}" class="btn btn-ghost">Back to the entry</a>
+  </div>
+{% endblock %}

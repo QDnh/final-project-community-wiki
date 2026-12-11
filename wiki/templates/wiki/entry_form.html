@@ -1,7 +1,7 @@
 {% extends "base.html" %}
-{% block title %}New entry{% endblock %}
+{% block title %}{% if object %}Edit {{ object.name }}{% else %}New entry{% endif %}{% endblock %}
 {% block content %}
-  <h1 class="text-3xl font-bold mb-6">New entry</h1>
+  <h1 class="text-3xl font-bold mb-6">{% if object %}Edit {{ object.name }}{% else %}New entry{% endif %}</h1>
   {{ infobox_templates|json_script:"infobox-templates" }}
   <form method="post" enctype="multipart/form-data" novalidate class="card bg-base-200" data-infobox-prefill>
     <div class="card-body">
@@ -18,9 +18,9 @@
           {% if field.name == "body" %}{% include "wiki/partials/formatting_help.html" %}{% endif %}
         </fieldset>
       {% endfor %}
-      <p class="text-sm opacity-70 mt-2">Every entry needs a creator: a member, other creators, or both. You will be recorded as the poster.</p>
+      <p class="text-sm opacity-70 mt-2">Every entry needs a creator: a member, other creators, or both.{% if not object %} You will be recorded as the poster.{% endif %}</p>
       <div class="card-actions justify-end mt-4">
-        <a href="{% url 'home' %}" class="btn btn-ghost">Cancel</a>
+        <a href="{% if object %}{{ object.get_absolute_url }}{% else %}{% url 'home' %}{% endif %}" class="btn btn-ghost">Cancel</a>
         <button type="submit" class="btn btn-primary">Save entry</button>
       </div>
     </div>
